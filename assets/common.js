@@ -5,16 +5,16 @@
 // ★GASをデプロイした後に発行される「ウェブアプリのURL」をここに貼ると自動更新が有効になります
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz8VsNnZRowfc9jjNsdwiGAFxs8y_PfvqBLC1zE9MYBvnq7lgdXG-ov8do2YWcXZE_NaQ/exec";
 
-// 確定した全8業種マスター定義（プルダウンメニューの有効／準備中をここで一括管理）
+// 確定した全8業種マスター定義（全8業種リンク有効化済み）
 const SECTOR_MENU_ITEMS = [
-  { id: "semiconductor", href: "semiconductor.html", label: "🔬 半導体・電子部品", ready: true },
-  { id: "trading",       href: "trading.html",       label: "🌐 総合商社",           ready: false },
-  { id: "bank",          href: "bank.html",          label: "🏦 銀行・金融",         ready: false },
-  { id: "auto",          href: "auto.html",          label: "🚗 自動車・輸送機器",   ready: false },
-  { id: "it_game",       href: "it_game.html",       label: "🎮 IT・ゲーム・通信",   ready: false },
-  { id: "retail",        href: "retail.html",        label: "🛍️ 小売・インバウンド", ready: false },
-  { id: "marine_energy", href: "marine_energy.html", label: "🚢 海運・資源・エネルギー", ready: false },
-  { id: "pharma",        href: "pharma.html",        label: "💊 医療品・ヘルスケア", ready: false }
+  { id: "semiconductor", href: "semiconductor.html", label: "🔬 半導体・電子部品",       ready: true },
+  { id: "trading",       href: "trading.html",       label: "🌐 総合商社",               ready: true },
+  { id: "bank",          href: "bank.html",          label: "🏦 銀行・金融",             ready: true },
+  { id: "auto",          href: "auto.html",          label: "🚗 自動車・輸送機器",       ready: true },
+  { id: "it_game",       href: "it_game.html",       label: "🎮 IT・ゲーム・通信",       ready: true },
+  { id: "retail",        href: "retail.html",        label: "🛍️ 小売・インバウンド",     ready: true },
+  { id: "marine_energy", href: "marine_energy.html", label: "🚢 海運・資源・エネルギー", ready: true },
+  { id: "pharma",        href: "pharma.html",        label: "💊 医療品・ヘルスケア",     ready: true }
 ];
 
 const MarketCommon = {
