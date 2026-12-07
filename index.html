@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>株式市場・業種別アーカイブ | ポータルトップ</title>
   <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .chart-bottom-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.55rem;
+    }
+  </style>
 </head>
 <body>
   <header class="site-header" id="global-header"></header>
@@ -34,7 +41,7 @@
       </div>
     </section>
 
-    <!-- 2. 日経平均 超長期推移チャート（拡大スクロール＆番号解説付き） -->
+    <!-- 2. 日経平均 超長期推移チャート（拡大ボタンをグラフ下の右端に配置） -->
     <section class="panel">
       <div class="panel-header">
         <h2 class="panel-title">📈 日経平均株価の長期推移（1995年〜2026年）</h2>
@@ -42,10 +49,12 @@
           <button class="btn active" onclick="switchNikkeiRange('all', this)">全期間 (1995〜)</button>
           <button class="btn" onclick="switchNikkeiRange('2010', this)">2010年〜現代</button>
           <button class="btn" onclick="switchNikkeiRange('2020', this)">2020年〜AI相場</button>
-          <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
         </div>
       </div>
       <div class="chart-box" id="nikkei-chart"></div>
+      <div class="chart-bottom-bar">
+        <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
+      </div>
       <div class="chart-events-legend" id="nikkei-legend"></div>
     </section>
 
@@ -68,10 +77,10 @@
       </div>
     </section>
 
-    <!-- 4. 業種別アーカイブ一覧（シンプル構成） -->
+    <!-- 4. 業種別アーカイブ一覧 -->
     <section class="panel">
       <div class="panel-header">
-        <h2 class="panel-title">🗂️ 業種別アーカイブ（各セクターの企業推移・理論株価・AI分析）</h2>
+        <h2 class="panel-title">🗂️ 業種別アーカイブ（各セクターの企業推移・理論株価・データ分析）</h2>
       </div>
       <div class="sector-grid">
         <a href="semiconductor.html" class="sector-card available">
