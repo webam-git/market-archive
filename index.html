@@ -14,20 +14,22 @@
     .nikkei-chart-toggle {
       margin-top: 0.55rem;
       width: 100%;
-      padding: 0.32rem 0.6rem;
+      padding: 0.34rem 0.6rem;
       font-size: 0.76rem;
       justify-content: center;
       background-color: rgba(16, 185, 129, 0.12);
-      border-color: rgba(16, 185, 129, 0.4);
+      border-color: rgba(16, 185, 129, 0.45);
       color: var(--accent-emerald);
+      font-weight: 700;
     }
     .nikkei-chart-toggle:hover {
-      background-color: rgba(16, 185, 129, 0.22);
+      background-color: rgba(16, 185, 129, 0.24);
     }
-    .nikkei-chart-toggle.active {
-      background-color: var(--accent-emerald);
-      color: #0a0e17;
-      font-weight: 800;
+    .nikkei-modal-card {
+      max-width: 920px;
+      width: 95%;
+      max-height: 90vh;
+      overflow-y: auto;
     }
   </style>
 </head>
@@ -41,8 +43,8 @@
         <div class="metric-label">日経平均株価（基準指数）</div>
         <div class="metric-value" id="m-nikkei">読込中...</div>
         <div class="metric-diff" id="m-nikkei-diff" style="color:var(--text-muted);">データ同期中</div>
-        <button type="button" class="btn nikkei-chart-toggle" id="btn-toggle-nikkei" onclick="toggleNikkeiPanel()">
-          📈 長期推移を見る ▾
+        <button type="button" class="btn nikkei-chart-toggle" onclick="openNikkeiModal()">
+          📈 長期推移チャートを見る
         </button>
       </div>
       <div class="metric-card">
@@ -62,24 +64,7 @@
       </div>
     </section>
 
-    <!-- 2. 日経平均 超長期推移チャート（初期は非表示・日経平均カードのボタンで開閉） -->
-    <section class="panel" id="nikkei-chart-panel" style="display:none;">
-      <div class="panel-header">
-        <h2 class="panel-title">📈 日経平均株価の長期推移（1995年〜2026年）</h2>
-        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" id="nikkei-range-btns">
-          <button class="btn active" onclick="switchNikkeiRange('all', this)">全期間 (1995〜)</button>
-          <button class="btn" onclick="switchNikkeiRange('2010', this)">2010年〜現代</button>
-          <button class="btn" onclick="switchNikkeiRange('2020', this)">2020年〜AI相場</button>
-        </div>
-      </div>
-      <div class="chart-box" id="nikkei-chart"></div>
-      <div class="chart-bottom-bar">
-        <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
-      </div>
-      <div class="chart-events-legend" id="nikkei-legend"></div>
-    </section>
-
-    <!-- 3. 主要マーケットニュース（4分類タグ切替・各タグ最新20件表示） -->
+    <!-- 2. 主要マーケットニュース（4分類タグ切替・各タグ最新20件表示） -->
     <section class="panel">
       <div class="panel-header">
         <div>
@@ -98,7 +83,7 @@
       </div>
     </section>
 
-    <!-- 4. 業種別アーカイブ一覧 -->
+    <!-- 3. 業種別アーカイブ一覧 -->
     <section class="panel">
       <div class="panel-header">
         <h2 class="panel-title">🗂️ 業種別アーカイブ（各セクターの企業推移・理論株価・データ分析）</h2>
@@ -139,6 +124,30 @@
     </section>
   </main>
 
+  <!-- 日経平均 長期推移チャートモーダル -->
+  <div class="modal-backdrop" id="nikkei-modal" onclick="closeNikkeiModal()">
+    <div class="modal-card nikkei-modal-card" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+        <h3 style="font-size:1.15rem; font-weight:800;">📈 日経平均株価の長期推移（1995年〜2026年）</h3>
+        <button class="btn" onclick="closeNikkeiModal()">✕ 閉じる</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;" id="nikkei-range-btns">
+        <button class="btn active" onclick="switchNikkeiRange('all', this)">全期間 (1995〜)</button>
+        <button class="btn" onclick="switchNikkeiRange('2010', this)">2010年〜現代</button>
+        <button class="btn" onclick="switchNikkeiRange('2020', this)">2020年〜AI相場</button>
+      </div>
+
+      <div class="chart-box" id="nikkei-chart"></div>
+
+      <div class="chart-bottom-bar">
+        <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
+      </div>
+
+      <div class="chart-events-legend" id="nikkei-legend" style="margin-top:0.85rem;"></div>
+    </div>
+  </div>
+
   <!-- ニュース詳細モーダル -->
   <div class="modal-backdrop" id="news-modal" onclick="closeNewsModal(event)">
     <div class="modal-card" onclick="event.stopPropagation()">
@@ -178,22 +187,14 @@
     let currentNikkeiRange = "all";
     const MAX_NEWS_PER_TAG = 20;
 
-    function toggleNikkeiPanel() {
-      const panel = document.getElementById("nikkei-chart-panel");
-      const btn = document.getElementById("btn-toggle-nikkei");
-      const isHidden = panel.style.display === "none";
+    function openNikkeiModal() {
+      document.getElementById("nikkei-modal").classList.add("open");
+      const activeRangeBtn = document.querySelector("#nikkei-range-btns .btn.active");
+      switchNikkeiRange(currentNikkeiRange, activeRangeBtn);
+    }
 
-      if (isHidden) {
-        panel.style.display = "block";
-        btn.classList.add("active");
-        btn.textContent = "📈 長期推移を閉じる ▴";
-        const activeRangeBtn = document.querySelector("#nikkei-range-btns .btn.active");
-        switchNikkeiRange(currentNikkeiRange, activeRangeBtn);
-      } else {
-        panel.style.display = "none";
-        btn.classList.remove("active");
-        btn.textContent = "📈 長期推移を見る ▾";
-      }
+    function closeNikkeiModal() {
+      document.getElementById("nikkei-modal").classList.remove("open");
     }
 
     function toggleChartZoom() {
@@ -309,7 +310,10 @@
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeNewsModal();
+      if (e.key === "Escape") {
+        closeNewsModal();
+        closeNikkeiModal();
+      }
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
