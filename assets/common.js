@@ -3,7 +3,7 @@
    ========================================================================== */
 
 // ★GASをデプロイした後に発行される「ウェブアプリのURL」をここに貼ると自動更新が有効になります
-const GAS_WEB_APP_URL = "";
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz8VsNnZRowfc9jjNsdwiGAFxs8y_PfvqBLC1zE9MYBvnq7lgdXG-ov8do2YWcXZE_NaQ/exec";
 
 const MarketCommon = {
   // 全ページ共通ナビゲーションの描画
