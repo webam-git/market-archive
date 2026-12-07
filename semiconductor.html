@@ -353,9 +353,9 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
           <button class="btn active" onclick="filterTier('ALL', this)">すべて (20)</button>
-          <button class="btn" onclick="filterTier('大手', this)">大手 (7)</button>
-          <button class="btn" onclick="filterTier('中堅', this)">中堅 (7)</button>
-          <button class="btn" onclick="filterTier('マイナー', this)">マイナー (6)</button>
+          <button class="btn" onclick="filterTier('大手', this)">製造装置・素材大手 (7)</button>
+          <button class="btn" onclick="filterTier('中堅', this)">中堅・成長装置 (7)</button>
+          <button class="btn" onclick="filterTier('マイナー', this)">ニッチ部材・特化 (6)</button>
         </div>
       </div>
 
@@ -540,7 +540,6 @@
       document.getElementById("mini-glossary-modal").classList.remove("open");
     }
 
-    // JSに step が明示されていればそれを優先し、なければカテゴリ名から正確に工程判定
     function detectSupplyChainStep(company) {
       if (company.step) return company.step;
       const cat = company.category || "";
@@ -627,7 +626,6 @@
       const fairTarget = Math.round(eps * 16);
       const highTarget = Math.round(eps * SECTOR_CONFIG.standardPer);
 
-      // PER16倍（標準理論値）までの乖離率（%）を分かりやすく日本語表示
       const diffPct = (((fairTarget - company.currentPrice) / company.currentPrice) * 100).toFixed(1);
       const diffSign = Number(diffPct) >= 0 ? `+${diffPct}%` : `${diffPct}%`;
       lotSimEl.innerHTML = `100株購入目安: <strong>${lotYen}円</strong>（標準理論値まで <strong style="color:${Number(diffPct) >= 0 ? 'var(--accent-emerald)' : 'var(--accent-amber)'};">${diffSign}</strong>）`;
@@ -738,7 +736,6 @@
       document.getElementById("d-code").textContent = c.code;
       document.getElementById("d-category").textContent = c.category;
 
-      // JS側に fiscalMonth が書かれている企業だけ決算月バッジを表示
       const fiscalEl = document.getElementById("d-fiscal");
       if (c.fiscalMonth) {
         fiscalEl.textContent = `${c.fiscalMonth}決算`;
@@ -750,9 +747,7 @@
       document.getElementById("d-per-rank").textContent = getPerRankText(c);
       document.getElementById("d-name").textContent = c.name;
       document.getElementById("d-summary").innerHTML = linkifyGlossaryTerms(c.summary);
-      document.getElementById("d-price").textContent = isLiveSynced
-        ? `${c.currentPrice.toLocaleString()}円`
-        : `${c.currentPrice.toLocaleString()}円`;
+      document.getElementById("d-price").textContent = `${c.currentPrice.toLocaleString()}円`;
 
       updateSupplyChainHighlight(c);
       renderTheoryGauge(c);
@@ -801,7 +796,6 @@
       MarketCommon.renderHeader("semiconductor");
       MarketCommon.renderFooter();
 
-      // 1. localStorageキャッシュがあれば即座に反映して「36,800円」の一瞬チラつきを防ぐ
       const cached = localStorage.getItem(STOCK_CACHE_KEY);
       if (cached) {
         try {
@@ -812,7 +806,6 @@
       renderCompanySelector();
       renderCompanyDetail();
 
-      // 2. GASから最新株価を取得してキャッシュ更新＆再描画
       const gasData = await MarketCommon.fetchGasData("semiconductor");
       const rows = Array.isArray(gasData) ? gasData : (gasData && Array.isArray(gasData.companies) ? gasData.companies : []);
       if (rows.length > 0) {
