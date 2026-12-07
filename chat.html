@@ -164,6 +164,21 @@
       border-radius: 7px;
       font-size: 0.85rem;
     }
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    .admin-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-bottom: 0.75rem;
+    }
+    .admin-form-label {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
     @media (max-width: 768px) {
       .chat-layout { grid-template-columns: 1fr; }
       .msg-bubble { max-width: 92%; }
@@ -196,7 +211,7 @@
         <div class="chat-topbar">
           <div class="chat-topbar-left">
             <span style="font-size:0.76rem; color:var(--text-secondary); font-weight:700; white-space:nowrap;">ユーザー名:</span>
-            <input type="text" id="user-nickname" class="chat-input" style="max-width:125px; padding:0.26rem 0.5rem; font-size:0.8rem;" value="Akky" placeholder="ユーザー名" onchange="saveNickname()" />
+            <input type="text" id="user-nickname" class="chat-input" style="max-width:170px; padding:0.28rem 0.55rem; font-size:0.8rem;" placeholder="ユーザー名を入力..." onchange="saveNickname()" oninput="onNicknameInput()" />
           </div>
           <div class="chat-topbar-right">
             <span class="badge badge-emerald" id="sync-status-badge" style="font-size:0.68rem;">🟢 共有リアルタイム同期中（10秒自動更新）</span>
@@ -221,14 +236,40 @@
     </div>
   </main>
 
+  <!-- Googleパスワードマネジャー対応・管理者認証モーダル -->
+  <div class="modal-backdrop" id="admin-auth-modal" onclick="closeAdminModal()">
+    <div class="modal-card" onclick="event.stopPropagation()" style="max-width:380px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+        <span class="badge badge-rose">🔐 管理者認証</span>
+        <button type="button" class="btn" onclick="closeAdminModal()">✕ 閉じる</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:0.85rem;" id="admin-modal-desc">
+        削除を実行するには管理者パスワードを入力してください。
+      </p>
+      <form id="admin-auth-form" onsubmit="submitAdminAuth(event)">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="admin-username">管理者ID（Googleパスワード保存用）</label>
+          <input type="text" id="admin-username" name="username" autocomplete="username" class="chat-input" value="market-archive-admin" readonly style="color:var(--text-muted);" />
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="admin-password">管理者パスワード</label>
+          <input type="password" id="admin-password" name="password" autocomplete="current-password" class="chat-input" placeholder="パスワードを入力..." required />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.45rem; margin-top:0.5rem;">
+          <button type="button" class="btn" onclick="closeAdminModal()">キャンセル</button>
+          <button type="submit" class="btn active" id="admin-submit-btn">認証して削除</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer class="site-footer" id="global-footer"></footer>
 
   <script src="assets/common.js"></script>
   <script>
-    const CHAT_CACHE_KEY = "ma_chat_threads_v6";
+    const CHAT_CACHE_KEY = "ma_chat_threads_v7";
     const NICKNAME_KEY = "ma_chat_nickname";
-    const ADMIN_PASSWORD = "aky1234$";
-    const PROTECTED_THREAD_IDS = ["req_company", "req_feature"]; // 初期2スレッドは削除保護
+    const PROTECTED_THREAD_IDS = ["req_company", "req_feature"];
 
     const DEFAULT_THREADS = [
       {
@@ -262,6 +303,7 @@
     let isBusy = false;
     let lastMutationAt = 0;
     const deletedMsgFingerprints = new Set();
+    let pendingAdminAction = null; // 管理者認証モーダル完了後に実行するコールバック情報
 
     function saveThreadsLocal() {
       localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(threads));
@@ -269,8 +311,17 @@
     }
 
     function saveNickname() {
-      const val = document.getElementById("user-nickname").value.trim() || "ゲスト";
-      localStorage.setItem(NICKNAME_KEY, val);
+      const val = document.getElementById("user-nickname").value.trim();
+      if (val) {
+        localStorage.setItem(NICKNAME_KEY, val);
+      } else {
+        localStorage.removeItem(NICKNAME_KEY);
+      }
+    }
+
+    function onNicknameInput() {
+      saveNickname();
+      openThread(activeThreadId, true);
     }
 
     function markThreadRead(id) {
@@ -291,7 +342,7 @@
         const isProtected = PROTECTED_THREAD_IDS.includes(t.id);
         const delBtnHtml = isProtected
           ? ""
-          : `<button type="button" class="thread-del-btn" title="管理者権限でスレッド削除" onclick="deleteThreadAdmin(event, '${t.id}')">🗑️</button>`;
+          : `<button type="button" class="thread-del-btn" title="管理者権限でスレッド削除" onclick="openAdminDeleteThread(event, '${t.id}')">🗑️</button>`;
         return `<div class="thread-item ${t.id === activeThreadId ? 'active' : ''}" onclick="openThread('${t.id}')"><div style="min-width:0; flex:1;"><div style="display:flex; align-items:center; gap:0.35rem;"><span style="font-weight:700; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.title)}</span>${isUnread ? '<span class="badge badge-emerald" style="font-size:0.62rem; padding:0.08rem 0.3rem;">未読</span>' : ''}</div><div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.12rem;">投稿数: ${t.messages.length}件</div></div>${delBtnHtml}</div>`;
       }).join("");
     }
@@ -366,6 +417,94 @@
       return `${threadId}::${m.sender}::${String(m.text || "").trim()}`;
     }
 
+    // Googleパスワードマネジャー対応モーダル制御
+    function openAdminModal(descText, actionObj) {
+      pendingAdminAction = actionObj;
+      document.getElementById("admin-modal-desc").textContent = descText;
+      const pwInput = document.getElementById("admin-password");
+      pwInput.value = "";
+      document.getElementById("admin-auth-modal").classList.add("open");
+      setTimeout(() => pwInput.focus(), 60);
+    }
+
+    function closeAdminModal() {
+      document.getElementById("admin-auth-modal").classList.remove("open");
+      pendingAdminAction = null;
+    }
+
+    async function submitAdminAuth(e) {
+      e.preventDefault();
+      if (!pendingAdminAction || isBusy) return;
+
+      const pw = document.getElementById("admin-password").value;
+      if (!pw) return;
+
+      const submitBtn = document.getElementById("admin-submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "認証中...";
+
+      const actionData = pendingAdminAction;
+      isBusy = true;
+
+      if (actionData.type === "delete_msg") {
+        const resJson = await postChatActionToGas({
+          action: "chat_delete_msg",
+          threadId: actionData.threadId,
+          rowNum: actionData.targetMsg.rowNum || 0,
+          msgId: actionData.targetMsg.msgId || "",
+          sender: actionData.targetMsg.sender,
+          time: actionData.targetMsg.time,
+          text: actionData.targetMsg.text,
+          isAdminOverride: true,
+          adminPassword: pw
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "認証して削除";
+        isBusy = false;
+
+        if (resJson && resJson.status === "forbidden") {
+          alert("管理者パスワードが違います。");
+          return;
+        }
+
+        const thread = threads.find(t => t.id === actionData.threadId);
+        if (thread) {
+          deletedMsgFingerprints.add(makeFingerprint(actionData.threadId, actionData.targetMsg));
+          thread.messages = thread.messages.filter((_, idx) => idx !== actionData.msgIndex);
+          saveThreadsLocal();
+          openThread(activeThreadId, true);
+        }
+        lastMutationAt = Date.now();
+        closeAdminModal();
+      } else if (actionData.type === "delete_thread") {
+        const resJson = await postChatActionToGas({
+          action: "chat_delete_thread",
+          threadId: actionData.threadId,
+          adminPassword: pw
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = "認証して削除";
+        isBusy = false;
+
+        if (resJson && resJson.status === "forbidden") {
+          alert("管理者パスワードが違います。スレッドは削除されませんでした。");
+          return;
+        }
+
+        threads = threads.filter(t => t.id !== actionData.threadId);
+        saveThreadsLocal();
+        if (activeThreadId === actionData.threadId) {
+          activeThreadId = threads.length > 0 ? threads[0].id : "";
+        }
+        renderThreadList();
+        openThread(activeThreadId);
+        lastMutationAt = Date.now();
+        closeAdminModal();
+      }
+    }
+
     async function syncChatFromGas(isManual = false) {
       if (!GAS_WEB_APP_URL || isBusy) return;
       if (!isManual && Date.now() - lastMutationAt < 4000) return;
@@ -416,29 +555,38 @@
     }
 
     async function postChatActionToGas(payload) {
-      if (!GAS_WEB_APP_URL) return false;
+      if (!GAS_WEB_APP_URL) return null;
       try {
         const res = await fetch(GAS_WEB_APP_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
-        return res.ok;
+        if (!res.ok) return null;
+        return await res.json();
       } catch (e) {
         console.warn("GAS送信エラー:", e);
-        return false;
+        return null;
       }
     }
 
     async function sendMessage(e) {
       e.preventDefault();
       if (isBusy) return;
+
+      const nickInput = document.getElementById("user-nickname");
+      const sender = nickInput.value.trim();
+      if (!sender) {
+        alert("先に上の「ユーザー名」を入力してください！");
+        nickInput.focus();
+        return;
+      }
+
       const input = document.getElementById("msg-input");
       const sendBtn = document.getElementById("send-btn");
       const text = input.value.trim();
       if (!text) return;
 
-      const sender = document.getElementById("user-nickname").value.trim() || "ゲスト";
       saveNickname();
       const timeStr = getNowJSTString();
       const msgId = "m_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
@@ -480,16 +628,18 @@
       const myName = document.getElementById("user-nickname").value.trim();
       const isMine = myName && targetMsg.sender === myName;
 
+      // 他人の投稿を削除する場合はGoogleパスワードマネジャー対応モーダルを開く
       if (!isMine) {
-        const pw = prompt("他メンバーの投稿を削除するには管理者パスワードを入力してください：");
-        if (pw === null) return;
-        if (pw !== ADMIN_PASSWORD) {
-          alert("パスワードが違います。");
-          return;
-        }
-      } else {
-        if (!confirm(`「${targetMsg.text}」を削除しますか？`)) return;
+        openAdminModal(`「${targetMsg.sender}」の投稿を削除するには管理者パスワードが必要です。`, {
+          type: "delete_msg",
+          threadId,
+          msgIndex,
+          targetMsg
+        });
+        return;
       }
+
+      if (!confirm(`「${targetMsg.text}」を削除しますか？`)) return;
 
       deletedMsgFingerprints.add(makeFingerprint(threadId, targetMsg));
       thread.messages.splice(msgIndex, 1);
@@ -504,18 +654,26 @@
         msgId: targetMsg.msgId || "",
         sender: targetMsg.sender,
         time: targetMsg.time,
-        text: targetMsg.text
+        text: targetMsg.text,
+        isAdminOverride: false
       });
       lastMutationAt = Date.now();
       isBusy = false;
     }
 
     async function createThread() {
+      const nickInput = document.getElementById("user-nickname");
+      const sender = nickInput.value.trim();
+      if (!sender) {
+        alert("先に上の「ユーザー名」を入力してください！");
+        nickInput.focus();
+        return;
+      }
+
       const titleInput = document.getElementById("new-thread-title");
       const title = titleInput.value.trim();
       if (!title || isBusy) return;
 
-      const sender = document.getElementById("user-nickname").value.trim() || "ゲスト";
       const newId = "t_" + Date.now();
       const msgId = "m_" + Date.now();
       const timeStr = getNowJSTString();
@@ -544,40 +702,28 @@
       isBusy = false;
     }
 
-    async function deleteThreadAdmin(event, threadId) {
+    function openAdminDeleteThread(event, threadId) {
       event.stopPropagation();
       if (isBusy || PROTECTED_THREAD_IDS.includes(threadId)) return;
       const target = threads.find(t => t.id === threadId);
       if (!target) return;
 
-      const pw = prompt(`スレッド「${target.title}」を削除します。\n管理者パスワードを入力してください：`);
-      if (pw === null) return;
-      if (pw !== ADMIN_PASSWORD) {
-        alert("パスワードが違います。スレッドは削除されませんでした。");
-        return;
-      }
-
-      threads = threads.filter(t => t.id !== threadId);
-      saveThreadsLocal();
-      if (activeThreadId === threadId) {
-        activeThreadId = threads.length > 0 ? threads[0].id : "";
-      }
-      renderThreadList();
-      openThread(activeThreadId);
-
-      isBusy = true;
-      await postChatActionToGas({
-        action: "chat_delete_thread",
-        threadId: threadId,
-        adminPassword: pw
+      openAdminModal(`スレッド「${target.title}」を削除するには管理者パスワードが必要です。`, {
+        type: "delete_thread",
+        threadId
       });
-      lastMutationAt = Date.now();
-      isBusy = false;
     }
 
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAdminModal();
+    });
+
     document.addEventListener("DOMContentLoaded", async () => {
+      // 保存済みのユーザー名があれば復元、なければ初期状態は空欄
       const savedNick = localStorage.getItem(NICKNAME_KEY);
-      if (savedNick) document.getElementById("user-nickname").value = savedNick;
+      if (savedNick) {
+        document.getElementById("user-nickname").value = savedNick;
+      }
 
       saveThreadsLocal();
       markThreadRead(activeThreadId);
