@@ -187,6 +187,35 @@
     let currentNikkeiRange = "all";
     const MAX_NEWS_PER_TAG = 20;
 
+    // どんな日時文字列（GMT / UTC / ISO / 日本時間）でも確実に日本時間（JST）に整形する関数
+    function formatNewsTimeJST(rawTime) {
+      if (!rawTime) return "";
+      const str = String(rawTime).trim();
+
+      // すでに "2026/12/07 20:30" のようなスラッシュ区切り日本形式ならそのまま返す
+      if (/^\d{4}\/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/.test(str)) {
+        return str;
+      }
+
+      const d = new Date(str);
+      if (isNaN(d.getTime())) {
+        return str;
+      }
+
+      const parts = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(d);
+
+      const get = (type) => (parts.find(p => p.type === type) || {}).value || "";
+      return `${get("year")}/${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
+    }
+
     function openNikkeiModal() {
       document.getElementById("nikkei-modal").classList.add("open");
       const activeRangeBtn = document.querySelector("#nikkei-range-btns .btn.active");
@@ -262,7 +291,7 @@
         <article class="news-item" onclick="openNewsModal(${idx})">
           <div class="news-meta">
             <span class="badge badge-cyan">${item.tag}</span>
-            <span>${item.time}</span>
+            <span>${formatNewsTimeJST(item.time)}</span>
           </div>
           <h3 class="news-headline">${item.title}</h3>
           <p class="news-snippet">${item.summary}</p>
@@ -274,7 +303,7 @@
       const item = FILTERED_NEWS[idx];
       if (!item) return;
       document.getElementById("modal-tag").textContent = item.tag;
-      document.getElementById("modal-meta").textContent = `${item.time} ｜ 配信元：${item.source}`;
+      document.getElementById("modal-meta").textContent = `${formatNewsTimeJST(item.time)} ｜ 配信元：${item.source}`;
       document.getElementById("modal-title").textContent = item.title;
       document.getElementById("modal-body").textContent = item.body || item.summary;
       document.getElementById("modal-link").href = item.url || "#";
