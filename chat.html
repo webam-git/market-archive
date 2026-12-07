@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>仲間内チャット | 株式市場アーカイブ</title>
+  <title>要望・情報交換チャット | 株式市場アーカイブ</title>
   <link rel="stylesheet" href="assets/style.css" />
   <style>
     .chat-layout {
@@ -45,17 +45,24 @@
     .message-stream {
       flex: 1;
       overflow-y: auto;
-      max-height: 380px;
+      max-height: 390px;
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 0.5rem 0;
+      padding: 0.6rem 0;
     }
     .msg-bubble {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 0.75rem 0.95rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-bubble.mine {
+      border-color: rgba(16, 185, 129, 0.45);
+      background-color: rgba(16, 185, 129, 0.08);
     }
     .chat-input-bar {
       display: flex;
@@ -83,12 +90,13 @@
   <main class="main-container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
       <div>
-        <h2 style="font-size:1.2rem; font-weight:800;">💬 仲間内マーケット情報交換スペース</h2>
-        <p style="font-size:0.8rem; color:var(--text-secondary);">気になる銘柄やニュースのメモ・議論用スレッド（未読スレッドは自動で通知されます）</p>
+        <h2 style="font-size:1.2rem; font-weight:800;">💬 企業追加リクエスト・サイト改善チャット</h2>
+        <p style="font-size:0.8rem; color:var(--text-secondary);">追加してほしい銘柄の依頼や、サイトへの機能アイデアを共有できるスペースです</p>
       </div>
-      <div style="display:flex; gap:0.5rem; align-items:center;">
-        <input type="text" id="user-nickname" class="chat-input" style="max-width:140px; padding:0.35rem 0.6rem; font-size:0.82rem;" value="Akky" placeholder="表示名" />
-        <button class="btn" onclick="resetUnreadState()">🔄 未読状態をリセット</button>
+      <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="user-nickname" class="chat-input" style="max-width:130px; padding:0.35rem 0.6rem; font-size:0.82rem;" value="Akky" placeholder="表示名" onchange="saveNickname()" />
+        <button class="btn" onclick="syncChatFromGas(true)">🔄 今すぐ同期</button>
+        <button class="btn" onclick="resetUnreadState()">未読リセット</button>
       </div>
     </div>
 
@@ -105,16 +113,16 @@
       <!-- メッセージ画面 -->
       <section class="chat-main">
         <div>
-          <div style="padding-bottom:0.65rem; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+          <div style="padding-bottom:0.65rem; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
             <h3 id="active-thread-title" style="font-size:1.05rem;"></h3>
-            <span class="badge badge-muted">ローカル保存モード（Firebase接続待機枠）</span>
+            <span class="badge badge-cyan" id="sync-status-badge">🟢 共有リアルタイム同期中（10秒自動更新）</span>
           </div>
           <div class="message-stream" id="message-stream"></div>
         </div>
 
         <form class="chat-input-bar" onsubmit="sendMessage(event)">
           <input type="text" id="msg-input" class="chat-input" placeholder="メッセージを入力してEnter..." required />
-          <button type="submit" class="btn active">送信</button>
+          <button type="submit" class="btn active" id="send-btn">送信</button>
         </form>
       </section>
     </div>
@@ -124,30 +132,46 @@
 
   <script src="assets/common.js"></script>
   <script>
+    const CHAT_CACHE_KEY = "ma_chat_threads_v2";
+    const NICKNAME_KEY = "ma_chat_nickname";
+
     const DEFAULT_THREADS = [
       {
-        id: "t1",
-        title: "🔬 半導体セクター雑談・決算メモ",
+        id: "req_company",
+        title: "🏢 企業追加リクエスト",
         messages: [
-          { sender: "メンバーA", time: "10:15", text: "東京エレクトロンとディスコの長期チャート並べると、2020年以降の伸び方が別次元だね。" },
-          { sender: "メンバーB", time: "11:02", text: "ローツェみたいな中堅搬送メーカーがPER16倍台なのはちょっと気になる。" }
+          {
+            sender: "Akky",
+            time: "案内",
+            text: "サイトに追加してほしい企業があれば「銘柄コード・企業名・どの業種に入れたいか」を書いてください！"
+          }
         ]
       },
       {
-        id: "t2",
-        title: "📰 今週の気になる経済ニュース",
+        id: "req_feature",
+        title: "💡 サイト改善・新機能アイデア",
         messages: [
-          { sender: "メンバーA", time: "09:30", text: "次の日銀会合の利上げ織り込み次第で銀行株とハイテク株のバランス変わりそう。" }
+          {
+            sender: "Akky",
+            time: "案内",
+            text: "「こんな指標やグラフが見たい」「ここが使いづらい」など、サイトに追加してほしい案があれば自由にどうぞ！"
+          }
         ]
       }
     ];
 
-    let threads = JSON.parse(localStorage.getItem("ma_chat_threads") || "null") || DEFAULT_THREADS;
+    let threads = JSON.parse(localStorage.getItem(CHAT_CACHE_KEY) || "null") || DEFAULT_THREADS;
     let activeThreadId = threads[0].id;
+    let isSending = false;
 
-    function saveThreads() {
-      localStorage.setItem("ma_chat_threads", JSON.stringify(threads));
+    function saveThreadsLocal() {
+      localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(threads));
       localStorage.setItem("ma_all_thread_ids", JSON.stringify(threads.map(t => t.id)));
+    }
+
+    function saveNickname() {
+      const val = document.getElementById("user-nickname").value.trim() || "ゲスト";
+      localStorage.setItem(NICKNAME_KEY, val);
     }
 
     function markThreadRead(id) {
@@ -183,67 +207,215 @@
       }).join("");
     }
 
-    function openThread(id) {
+    function openThread(id, keepScroll = false) {
       activeThreadId = id;
       markThreadRead(id);
       renderThreadList();
 
-      const thread = threads.find(t => t.id === id);
+      const thread = threads.find(t => t.id === id) || threads[0];
       if (!thread) return;
+      activeThreadId = thread.id;
       document.getElementById("active-thread-title").textContent = thread.title;
+      updateInputPlaceholder(thread.id);
 
+      const myName = document.getElementById("user-nickname").value.trim();
       const stream = document.getElementById("message-stream");
-      stream.innerHTML = thread.messages.map(m => `
-        <div class="msg-bubble">
-          <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.25rem;">
-            <strong style="color:var(--accent-cyan);">${m.sender}</strong>
-            <span>${m.time}</span>
+      const prevScrollTop = stream.scrollTop;
+
+      stream.innerHTML = thread.messages.map(m => {
+        const isMine = myName && m.sender === myName;
+        return `
+          <div class="msg-bubble ${isMine ? 'mine' : ''}">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-muted); margin-bottom:0.25rem;">
+              <strong style="color:${isMine ? 'var(--accent-emerald)' : 'var(--accent-cyan)'};">${escapeHtml(m.sender)}</strong>
+              <span>${escapeHtml(m.time)}</span>
+            </div>
+            <div style="font-size:0.9rem;">${escapeHtml(m.text)}</div>
           </div>
-          <div style="font-size:0.9rem;">${m.text}</div>
-        </div>
-      `).join("");
-      stream.scrollTop = stream.scrollHeight;
+        `;
+      }).join("");
+
+      if (keepScroll) {
+        stream.scrollTop = prevScrollTop;
+      } else {
+        stream.scrollTop = stream.scrollHeight;
+      }
     }
 
-    function sendMessage(e) {
-      e.preventDefault();
+    function updateInputPlaceholder(threadId) {
       const input = document.getElementById("msg-input");
+      if (threadId === "req_company") {
+        input.placeholder = "例：7951 ヤマハ（IT・ゲームか小売に追加希望）など...";
+      } else if (threadId === "req_feature") {
+        input.placeholder = "例：配当利回りランキングも見てみたい、など...";
+      } else {
+        input.placeholder = "メッセージを入力してEnter...";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getNowJSTString() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+      const get = (type) => (parts.find(p => p.type === type) || {}).value || "";
+      return `${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
+    }
+
+    // GASから全スレッド＆メッセージを取得して画面に反映
+    async function syncChatFromGas(isManual = false) {
+      if (!GAS_WEB_APP_URL || isSending) return;
+      const badge = document.getElementById("sync-status-badge");
+      if (isManual) badge.textContent = "⏳ 同期中...";
+
+      try {
+        const res = await fetch(`${GAS_WEB_APP_URL}?type=chat&_t=${Date.now()}`);
+        if (!res.ok) throw new Error("HTTP error");
+        const data = await res.json();
+
+        if (data && Array.isArray(data.threads) && data.threads.length > 0) {
+          const prevActive = threads.find(t => t.id === activeThreadId);
+          const prevCount = prevActive ? prevActive.messages.length : 0;
+
+          // 既存スレッドより投稿数が増えていたら未読バッジを再点灯させる
+          const readIds = JSON.parse(localStorage.getItem("ma_read_threads") || "[]");
+          data.threads.forEach(serverT => {
+            const localT = threads.find(lt => lt.id === serverT.id);
+            if (localT && serverT.messages.length > localT.messages.length && serverT.id !== activeThreadId) {
+              const idx = readIds.indexOf(serverT.id);
+              if (idx !== -1) readIds.splice(idx, 1);
+            }
+          });
+          localStorage.setItem("ma_read_threads", JSON.stringify(readIds));
+
+          threads = data.threads;
+          saveThreadsLocal();
+
+          const updatedActive = threads.find(t => t.id === activeThreadId);
+          const hasNewMsg = updatedActive && updatedActive.messages.length > prevCount;
+          openThread(activeThreadId, !hasNewMsg);
+
+          badge.className = "badge badge-emerald";
+          badge.textContent = "🟢 共有リアルタイム同期中（10秒自動更新）";
+        } else {
+          badge.className = "badge badge-amber";
+          badge.textContent = "🟡 GAS側チャット設定待機中（ローカル保存動作）";
+        }
+      } catch (e) {
+        badge.className = "badge badge-muted";
+        badge.textContent = "⚪ ローカル保存モード（GAS未接続）";
+      }
+    }
+
+    // GASへPOST送信してスプレッドシートに永続化
+    async function postChatActionToGas(payload) {
+      if (!GAS_WEB_APP_URL) return false;
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        return res.ok;
+      } catch (e) {
+        console.warn("GAS送信エラー:", e);
+        return false;
+      }
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      if (isSending) return;
+      const input = document.getElementById("msg-input");
+      const sendBtn = document.getElementById("send-btn");
       const text = input.value.trim();
       if (!text) return;
 
       const sender = document.getElementById("user-nickname").value.trim() || "ゲスト";
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      saveNickname();
+      const timeStr = getNowJSTString();
 
+      // 1. 体感速度のため画面上へ即時反映（楽観的UI更新）
       const thread = threads.find(t => t.id === activeThreadId);
       thread.messages.push({ sender, time: timeStr, text });
-      saveThreads();
+      saveThreadsLocal();
       input.value = "";
       openThread(activeThreadId);
+
+      // 2. GASへ送信して全員の画面へ共有
+      isSending = true;
+      sendBtn.disabled = true;
+      sendBtn.textContent = "送信中...";
+      await postChatActionToGas({
+        action: "chat_post",
+        threadId: activeThreadId,
+        threadTitle: thread.title,
+        sender: sender,
+        time: timeStr,
+        text: text
+      });
+      isSending = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = "送信";
+      syncChatFromGas(false);
     }
 
-    function createThread() {
+    async function createThread() {
       const titleInput = document.getElementById("new-thread-title");
       const title = titleInput.value.trim();
       if (!title) return;
 
+      const sender = document.getElementById("user-nickname").value.trim() || "ゲスト";
       const newId = "t" + Date.now();
-      threads.unshift({
+      const timeStr = getNowJSTString();
+      const initText = `スレッド「${title}」が作成されました。`;
+
+      threads.push({
         id: newId,
         title: title,
-        messages: [{ sender: "システム", time: "今", text: `スレッド「${title}」が作成されました。` }]
+        messages: [{ sender: sender, time: timeStr, text: initText }]
       });
-      saveThreads();
+      saveThreadsLocal();
       titleInput.value = "";
       openThread(newId);
+
+      await postChatActionToGas({
+        action: "chat_create_thread",
+        threadId: newId,
+        threadTitle: title,
+        sender: sender,
+        time: timeStr,
+        text: initText
+      });
+      syncChatFromGas(false);
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      saveThreads();
+    document.addEventListener("DOMContentLoaded", async () => {
+      const savedNick = localStorage.getItem(NICKNAME_KEY);
+      if (savedNick) document.getElementById("user-nickname").value = savedNick;
+
+      saveThreadsLocal();
       markThreadRead(activeThreadId);
       MarketCommon.renderHeader("chat");
       MarketCommon.renderFooter();
       openThread(activeThreadId);
+
+      // 初回同期＆10秒ごとのリアルタイム自動ポーリング
+      await syncChatFromGas(false);
+      setInterval(() => syncChatFromGas(false), 10000);
     });
   </script>
 </body>
