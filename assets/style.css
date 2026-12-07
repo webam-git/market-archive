@@ -378,3 +378,92 @@ a {
 @media (max-width: 640px) {
   .news-list { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   ヘッダー等間隔レイアウト＆業種別ドロップダウン追加スタイル
+   ========================================================================== */
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.nav-link, .nav-dropdown-btn {
+  min-width: 155px;
+  justify-content: center;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nav-link:hover, .nav-dropdown-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  background-color: var(--bg-card-hover);
+}
+
+.nav-link.active, .nav-dropdown-btn.active {
+  color: var(--accent-emerald);
+  background-color: var(--accent-emerald-dim);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.nav-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.nav-dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.4rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  z-index: 150;
+}
+
+.nav-dropdown.open .nav-dropdown-menu,
+.nav-dropdown:hover .nav-dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0.8rem;
+  border-radius: 7px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  transition: background 0.15s;
+}
+
+.dropdown-item:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--accent-emerald);
+}
+
+.dropdown-item.disabled {
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .nav-tabs { width: 100%; justify-content: space-between; }
+  .nav-link, .nav-dropdown-btn { min-width: auto; flex: 1; font-size: 0.8rem; padding: 0.45rem 0.5rem; }
+}
