@@ -1,19 +1,48 @@
 /* ==========================================================================
-   Market Archive Pro - 共通スクリプト（GAS連携・SVGチャート・ナビ管理）
+   Market Archive Pro - 共通スクリプト（GAS連携・SVGチャート・全8業種ナビ管理）
    ========================================================================== */
 
 // ★GASをデプロイした後に発行される「ウェブアプリのURL」をここに貼ると自動更新が有効になります
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz8VsNnZRowfc9jjNsdwiGAFxs8y_PfvqBLC1zE9MYBvnq7lgdXG-ov8do2YWcXZE_NaQ/exec";
 
+// 確定した全8業種マスター定義（プルダウンメニューの有効／準備中をここで一括管理）
+const SECTOR_MENU_ITEMS = [
+  { id: "semiconductor", href: "semiconductor.html", label: "🔬 半導体・電子部品", ready: true },
+  { id: "trading",       href: "trading.html",       label: "🌐 総合商社",           ready: false },
+  { id: "bank",          href: "bank.html",          label: "🏦 銀行・金融",         ready: false },
+  { id: "auto",          href: "auto.html",          label: "🚗 自動車・輸送機器",   ready: false },
+  { id: "it_game",       href: "it_game.html",       label: "🎮 IT・ゲーム・通信",   ready: false },
+  { id: "retail",        href: "retail.html",        label: "🛍️ 小売・インバウンド", ready: false },
+  { id: "marine_energy", href: "marine_energy.html", label: "🚢 海運・資源・エネルギー", ready: false },
+  { id: "pharma",        href: "pharma.html",        label: "💊 医療品・ヘルスケア", ready: false }
+];
+
 const MarketCommon = {
-  // 全ページ共通ナビゲーションの描画（外タップで閉じる業種プルダウン対応）
+  // 全ページ共通ナビゲーションの描画（外タップで閉じる全8業種プルダウン対応）
   renderHeader(activePage) {
     const headerEl = document.getElementById("global-header");
     if (!headerEl) return;
 
     const unreadCount = this.getChatUnreadCount();
     const unreadBadge = unreadCount > 0 ? `<span class="unread-pill">${unreadCount}</span>` : "";
-    const isSectorActive = ["semiconductor", "trading", "bank", "auto"].includes(activePage);
+    const isSectorActive = SECTOR_MENU_ITEMS.some(item => item.id === activePage);
+
+    const dropdownItemsHtml = SECTOR_MENU_ITEMS.map(item => {
+      if (item.ready) {
+        const isCurrent = item.id === activePage ? 'style="color:var(--accent-emerald); font-weight:700;"' : "";
+        return `
+          <a href="${item.href}" class="dropdown-item" ${isCurrent}>
+            <span>${item.label}</span>
+          </a>
+        `;
+      }
+      return `
+        <div class="dropdown-item disabled">
+          <span>${item.label}</span>
+          <span style="font-size:0.7rem;">準備中</span>
+        </div>
+      `;
+    }).join("");
 
     headerEl.innerHTML = `
       <div class="header-inner">
@@ -26,15 +55,10 @@ const MarketCommon = {
 
           <div class="nav-dropdown" id="sector-dropdown">
             <button type="button" class="nav-dropdown-btn ${isSectorActive ? 'active' : ''}" id="sector-dropdown-btn">
-              🗂️ 業種別アーカイブ ▾
+              🗂️ 業種別アーカイブ (8) ▾
             </button>
             <div class="nav-dropdown-menu">
-              <a href="semiconductor.html" class="dropdown-item">
-                <span>🔬 半導体・電子部品</span>
-              </a>
-              <div class="dropdown-item disabled"><span>🌐 総合商社・卸売</span><span style="font-size:0.7rem;">準備中</span></div>
-              <div class="dropdown-item disabled"><span>🏦 銀行・金融</span><span style="font-size:0.7rem;">準備中</span></div>
-              <div class="dropdown-item disabled"><span>🚗 自動車・輸送機器</span><span style="font-size:0.7rem;">準備中</span></div>
+              ${dropdownItemsHtml}
             </div>
           </div>
 
