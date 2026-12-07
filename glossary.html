@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>株式用語集 | 株式市場アーカイブ</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .term-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.1rem;
+    }
+    .search-box {
+      width: 100%;
+      max-width: 340px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="global-header"></header>
+
+  <main class="main-container">
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">📖 株式・経済用語集（超入門〜実践指標）</h2>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.2rem;">ニュースや理論株価の解説に出てくる重要ワードを噛み砕いて整理しています</p>
+        </div>
+        <input type="text" id="glossary-search" class="search-box" placeholder="キーワードで検索（例：PER、利上げ、分割）" oninput="renderGlossary()" />
+      </div>
+
+      <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+        <button class="btn active" onclick="setLevel('ALL', this)">すべて</button>
+        <button class="btn" onclick="setLevel('超入門', this)">🌱 超入門</button>
+        <button class="btn" onclick="setLevel('基本指標', this)">📊 基本指標</button>
+        <button class="btn" onclick="setLevel('マクロ・相場', this)">🌍 マクロ・相場</button>
+      </div>
+
+      <div class="glossary-grid" id="glossary-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="global-footer"></footer>
+
+  <script src="assets/common.js"></script>
+  <script>
+    const GLOSSARY_TERMS = [
+      { term: "日経平均株価", level: "超入門", desc: "東証プライム市場を代表する225社の株価をもとに計算される日本株全体の体温計。ニュースで「今日の株価」と言えば通常これを指します。" },
+      { term: "株式分割", level: "超入門", desc: "1株を5株や10株などに細かく分けること。会社の価値自体は変わりませんが、1単元あたりの購入金額が下がるため個人投資家が買いやすくなります。" },
+      { term: "自社株買い", level: "超入門", desc: "企業が自分の会社の株を市場から買い戻すこと。市場に出回る株数が減るため1株あたりの価値が高まり、株価上昇の材料になりやすいです。" },
+      { term: "PER（株価収益率）", level: "基本指標", desc: "今の株価が「1株あたり純利益（EPS）」の何倍まで買われているかを示す指標。日本株では15倍前後が標準目安で、成長期待が高い半導体株などは20〜30倍以上になることもあります。" },
+      { term: "PBR（株価純資産倍率）", level: "基本指標", desc: "会社の解散価値（純資産）に対して株価が何倍かを見る指標。1倍割れは「会社を解散して資産を分けた方が高い」という割安サインとして注目されます。" },
+      { term: "EPS（1株当たり純利益）", level: "基本指標", desc: "会社の最終利益を発行済株式数で割った数字。この数字が毎年伸びている企業ほど、長期的に株価も右肩上がりになりやすいです。" },
+      { term: "利上げ・金融引き締め", level: "マクロ・相場", desc: "中央銀行（日銀や米FRB）が政策金利を引き上げること。企業の借入コストが増えるためハイテク株には逆風になりやすく、逆に銀行株には追い風になります。" },
+      { term: "円安・円高の株価への影響", level: "マクロ・相場", desc: "円安になると自動車や半導体製造装置などの輸出企業は海外で稼いだ利益が円換算で膨らむため株高要因になり、円高はその逆になります。" }
+    ];
+
+    let selectedLevel = "ALL";
+
+    function setLevel(level, btn) {
+      selectedLevel = level;
+      btn.parentElement.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderGlossary();
+    }
+
+    function renderGlossary() {
+      const q = document.getElementById("glossary-search").value.trim().toLowerCase();
+      const grid = document.getElementById("glossary-grid");
+      const filtered = GLOSSARY_TERMS.filter(item => {
+        const matchLevel = selectedLevel === "ALL" || item.level === selectedLevel;
+        const matchQuery = !q || item.term.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q);
+        return matchLevel && matchQuery;
+      });
+
+      grid.innerHTML = filtered.map(item => `
+        <article class="term-card">
+          <div style="margin-bottom:0.45rem;">
+            <span class="badge ${item.level === '超入門' ? 'badge-emerald' : item.level === '基本指標' ? 'badge-cyan' : 'badge-amber'}">${item.level}</span>
+          </div>
+          <h3 style="font-size:1.05rem; margin-bottom:0.45rem;">${item.term}</h3>
+          <p style="font-size:0.86rem; color:var(--text-secondary); line-height:1.65;">${item.desc}</p>
+        </article>
+      `).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      MarketCommon.renderHeader("glossary");
+      MarketCommon.renderFooter();
+      renderGlossary();
+    });
+  </script>
+</body>
+</html>
