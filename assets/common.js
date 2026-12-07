@@ -6,13 +6,14 @@
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz8VsNnZRowfc9jjNsdwiGAFxs8y_PfvqBLC1zE9MYBvnq7lgdXG-ov8do2YWcXZE_NaQ/exec";
 
 const MarketCommon = {
-  // 全ページ共通ナビゲーションの描画
+  // 全ページ共通ナビゲーションの描画（等間隔＆業種プルダウン＆チャットスペース名称変更）
   renderHeader(activePage) {
     const headerEl = document.getElementById("global-header");
     if (!headerEl) return;
 
     const unreadCount = this.getChatUnreadCount();
     const unreadBadge = unreadCount > 0 ? `<span class="unread-pill">${unreadCount}</span>` : "";
+    const isSectorActive = ["semiconductor", "trading", "bank", "auto"].includes(activePage);
 
     headerEl.innerHTML = `
       <div class="header-inner">
@@ -22,10 +23,24 @@ const MarketCommon = {
         </a>
         <nav class="nav-tabs">
           <a href="index.html" class="nav-link ${activePage === 'index' ? 'active' : ''}">🏛️ ポータルトップ</a>
-          <a href="semiconductor.html" class="nav-link ${activePage === 'semiconductor' ? 'active' : ''}">🔬 半導体・電子部品</a>
+
+          <div class="nav-dropdown" id="sector-dropdown">
+            <button type="button" class="nav-dropdown-btn ${isSectorActive ? 'active' : ''}" onclick="document.getElementById('sector-dropdown').classList.toggle('open')">
+              🗂️ 業種別アーカイブ ▾
+            </button>
+            <div class="nav-dropdown-menu">
+              <a href="semiconductor.html" class="dropdown-item">
+                <span>🔬 半導体・電子部品</span>
+                <span class="badge badge-emerald" style="font-size:0.68rem;">公開中</span>
+              </a>
+              <div class="dropdown-item disabled"><span>🌐 総合商社・卸売</span><span style="font-size:0.7rem;">準備中</span></div>
+              <div class="dropdown-item disabled"><span>🏦 銀行・金融</span><span style="font-size:0.7rem;">準備中</span></div>
+              <div class="dropdown-item disabled"><span>🚗 自動車・輸送機器</span><span style="font-size:0.7rem;">準備中</span></div>
+            </div>
+          </div>
+
           <a href="glossary.html" class="nav-link ${activePage === 'glossary' ? 'active' : ''}">📖 株式用語集</a>
-          <!-- ▼ テンプレート販売時は下の1行を削除するだけでチャット機能を切り離せます ▼ -->
-          <a href="chat.html" class="nav-link ${activePage === 'chat' ? 'active' : ''}">💬 仲間内チャット ${unreadBadge}</a>
+          <a href="chat.html" class="nav-link ${activePage === 'chat' ? 'active' : ''}">💬 チャットスペース ${unreadBadge}</a>
         </nav>
       </div>
     `;
