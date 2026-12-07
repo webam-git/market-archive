@@ -10,7 +10,7 @@
   <header class="site-header" id="global-header"></header>
 
   <main class="main-container">
-    <!-- 1. マーケット主要指標（GAS自動連携エリア） -->
+    <!-- 1. マーケット主要指標（GAS自動連携＆キャッシュ即時表示エリア） -->
     <section class="metrics-grid" id="market-metrics">
       <div class="metric-card">
         <div class="metric-label">日経平均株価（基準指数）</div>
@@ -33,7 +33,7 @@
         <div class="metric-diff" style="color: var(--text-secondary);" id="m-updated">最終更新を確認中...</div>
       </div>
     </section>
-    
+
     <!-- 2. 日経平均 超長期推移チャート -->
     <section class="panel">
       <div class="panel-header">
@@ -142,7 +142,7 @@
       ]
     };
 
-    // デモニュースデータ（GAS未接続時のサンプル。実運用ではGASから最大50件取得）
+    // デモニュースデータ（GAS未接続時や初回読込前のフォールバック）
     let ALL_NEWS = [
       {
         time: "2026-12-07 12:00",
@@ -150,25 +150,7 @@
         tag: "半導体・AI",
         title: "次世代AIデータセンター向けHBM投資が2027年も拡大見通し、国内製造装置株に買い",
         summary: "大手クラウド事業者の設備投資計画の上方修正を受け、後工程・検査装置メーカーを中心に資金が流入。",
-        body: "米大手ハイパースケーラー各社が2027年度のAIインフラ向け設備投資額を従来計画から15%引き上げる方針を示したことで、広帯域メモリ（HBM）の積層工程や精密検査装置を手掛ける日本企業への受注拡大期待が高まっています。前工程の微細化投資に加え、パッケージング技術の重要性が増しています。",
-        url: "#"
-      },
-      {
-        time: "2026-12-07 11:30",
-        source: "金融・為替レポート",
-        tag: "金融政策・為替",
-        title: "日銀の次回会合を控え長期金利が小幅上昇、銀行株は底堅く推移",
-        summary: "賃上げ動向と物価見通しを巡り追加利上げへの思惑が交錯。ドル円は149円台後半で方向感を探る展開。",
-        body: "国内のサービス価格上昇と来春闘に向けた賃上げ報道を受け、債券市場では利上げ織り込みがやや進行しました。金利上昇メリットを受けやすいメガバンクや地銀株には押し目買いが入る一方、グロース市場の一部には利益確定売りが見られます。",
-        url: "#"
-      },
-      {
-        time: "2026-12-07 10:30",
-        source: "グローバル市況",
-        tag: "米国市場",
-        title: "米雇用統計は市場予想並みで着地、ハイテク株は自律反発の動き",
-        summary: "過度なインフレ再燃懸念が和らぎ、SOX指数（フィラデルフィア半導体株指数）が3営業日ぶりに反発。",
-        body: "週末に発表された米雇用関連指標が過熱感のない安定した内容となったことで、米長期金利の急騰が一服しました。これを受けて米国市場では半導体・ソフトウェア関連株が買い戻され、東京市場でも朝方から主力株の支えとなっています。",
+        body: "米大手ハイパースケーラー各社が2027年度のAIインフラ向け設備投資額を従来計画から15%引き上げる方針を示したことで、広帯域メモリ（HBM）の積層工程や精密検査装置を手掛ける日本企業への受注拡大期待が高まっています。",
         url: "#"
       }
     ];
@@ -235,33 +217,52 @@
       document.getElementById("news-modal").classList.remove("open");
     }
 
+    function applyTopDataToUI(gasTop) {
+      if (!gasTop) return;
+      if (gasTop.metrics) {
+        const setMetric = (valId, diffId, val, diff) => {
+          if (val) document.getElementById(valId).textContent = val;
+          if (diff) {
+            const el = document.getElementById(diffId);
+            el.textContent = diff;
+            el.className = "metric-diff " + (String(diff).startsWith("-") ? "down" : "up");
+          }
+        };
+        setMetric("m-nikkei", "m-nikkei-diff", gasTop.metrics.nikkei, gasTop.metrics.nikkeiDiff);
+        setMetric("m-sp500", "m-sp500-diff", gasTop.metrics.sp500, gasTop.metrics.sp500Diff);
+        setMetric("m-usdjpy", "m-usdjpy-diff", gasTop.metrics.usdjpy, gasTop.metrics.usdjpyDiff);
+        if (gasTop.updatedAt) {
+          document.getElementById("m-updated").textContent = `最終更新: ${gasTop.updatedAt}`;
+        }
+      }
+      if (gasTop.news && gasTop.news.length > 0) {
+        ALL_NEWS = gasTop.news;
+        renderNews();
+      }
+    }
+
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeNewsModal();
     });
 
-    // 初期化＆GASデータ反映
     document.addEventListener("DOMContentLoaded", async () => {
       MarketCommon.renderHeader("index");
       MarketCommon.renderFooter();
       switchNikkeiRange("all", document.querySelector(".panel-header .btn.active"));
-      renderNews();
 
-      // GAS連携が有効な場合は最新指標とニュースを上書き
+      // 1) 前回取得したキャッシュがあれば0秒で即表示（リロード時のチラつき防止）
+      const cached = localStorage.getItem("ma_top_cache");
+      if (cached) {
+        try { applyTopDataToUI(JSON.parse(cached)); } catch (e) {}
+      } else {
+        renderNews();
+      }
+
+      // 2) 裏側でGASから最新データを取得して上書き＆キャッシュ更新
       const gasTop = await MarketCommon.fetchGasData("top");
       if (gasTop) {
-        if (gasTop.metrics) {
-          document.getElementById("m-nikkei").textContent = gasTop.metrics.nikkei;
-          document.getElementById("m-nikkei-diff").textContent = gasTop.metrics.nikkeiDiff;
-          document.getElementById("m-sp500").textContent = gasTop.metrics.sp500;
-          document.getElementById("m-sp500-diff").textContent = gasTop.metrics.sp500Diff;
-          document.getElementById("m-usdjpy").textContent = gasTop.metrics.usdjpy;
-          document.getElementById("m-usdjpy-diff").textContent = gasTop.metrics.usdjpyDiff;
-          document.getElementById("m-updated").textContent = `最終更新: ${gasTop.updatedAt}`;
-        }
-        if (gasTop.news && gasTop.news.length > 0) {
-          ALL_NEWS = gasTop.news;
-          renderNews();
-        }
+        localStorage.setItem("ma_top_cache", JSON.stringify(gasTop));
+        applyTopDataToUI(gasTop);
       }
     });
   </script>
