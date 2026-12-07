@@ -3,114 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>半導体・電子部品セクター | 株式市場・業種別アーカイブ</title>
+  <title>半導体・電子部品セクター | 株式市場アーカイブ</title>
   <link rel="stylesheet" href="assets/style.css" />
   <style>
-    /* 1. 企業一覧を確実に2列グリッドにする（スマホ幅のみ1列） */
-    .company-grid-2col {
+    /* 1. 企業一覧を2列グリッドに固定（スマホ幅のみ1列） */
+    .company-selector-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
+      gap: 0.7rem;
+      margin-top: 0.85rem;
     }
-    @media (max-width: 768px) {
-      .company-grid-2col {
+    @media (max-width: 640px) {
+      .company-selector-grid {
         grid-template-columns: 1fr;
       }
     }
 
-    .company-card {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      border-radius: 12px;
-      padding: 1.1rem 1.2rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .company-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.5);
-    }
-
-    /* 企業規模バッジ（大手・中堅・マイナー） */
-    .tier-badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      margin-right: 0.35rem;
-    }
-    .tier-major { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .tier-mid   { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
-    .tier-minor { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-
-    /* 3. 理論株価レンジの横線バー＆現在値ドット（「ここです」） */
-    .valuation-box {
-      margin-top: 0.9rem;
-      padding-top: 0.75rem;
-      border-top: 1px dashed rgba(148, 163, 184, 0.2);
-    }
-    .valuation-header {
+    .company-chip {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 0.75rem 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s;
+      color: var(--text-primary);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-      margin-bottom: 1.35rem;
+      gap: 0.5rem;
     }
-    .range-track {
+    .company-chip:hover {
+      border-color: var(--accent-cyan);
+      background-color: var(--bg-card-hover);
+    }
+    .company-chip.selected {
+      border-color: var(--accent-emerald);
+      background-color: var(--accent-emerald-dim);
+    }
+
+    .theory-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem;
+      margin: 1rem 0;
+    }
+
+    /* 3. 理論株価レンジの横バー＆現在位置ドット（「ここです」） */
+    .theory-gauge-container {
+      margin: 1.65rem 0 1.1rem;
+      padding: 0 0.25rem;
+    }
+    .theory-track {
       position: relative;
-      height: 8px;
-      background: rgba(148, 163, 184, 0.22);
+      height: 10px;
       border-radius: 999px;
-      margin: 0.35rem 0 0.45rem;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.35) 0%, rgba(6, 182, 212, 0.55) 50%, rgba(244, 63, 94, 0.45) 100%);
+      border: 1px solid var(--border-color);
     }
-    /* 理論株価レンジ帯（中央の適正ゾーン） */
-    .range-fair-zone {
+    .theory-tick-line {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 25%;
-      width: 50%;
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.45), rgba(56, 189, 248, 0.55));
-      border-radius: 999px;
-      border-left: 2px solid #10b981;
-      border-right: 2px solid #38bdf8;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background-color: rgba(248, 250, 252, 0.45);
     }
-    /* 現在株価を示す点（●）と吹き出し */
-    .range-now-dot {
+    .theory-now-marker {
       position: absolute;
       top: 50%;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
-      background: #f8fafc;
-      border: 3px solid #10b981;
+      background-color: #ffffff;
+      border: 3px solid var(--accent-emerald);
       transform: translate(-50%, -50%);
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
-      z-index: 2;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.9);
+      z-index: 3;
     }
-    .range-now-label {
+    .theory-now-bubble {
       position: absolute;
-      bottom: 16px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid rgba(56, 189, 248, 0.6);
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 0.1rem 0.4rem;
-      border-radius: 4px;
-      white-space: nowrap;
-    }
-    .range-ticks {
-      display: flex;
-      justify-content: space-between;
+      background-color: #0d1320;
+      color: var(--text-primary);
+      border: 1px solid var(--accent-cyan);
       font-size: 0.72rem;
-      color: var(--text-muted);
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 5px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .theory-bar-wrap {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    @media (max-width: 640px) {
+      .theory-bar-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+    .theory-step {
+      background-color: #0d1320;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.7rem;
+      text-align: center;
+    }
+
+    .event-list {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 0.8rem;
+    }
+    .event-row {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+    .event-num {
+      min-width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0a0e17;
+      margin-top: 0.1rem;
+    }
+    .date-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .date-input {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 0.35rem 0.6rem;
+      border-radius: 7px;
+      font-size: 0.82rem;
     }
   </style>
 </head>
@@ -118,237 +162,306 @@
   <header class="site-header" id="global-header"></header>
 
   <main class="main-container">
-    <!-- 1. セクター概要ヘッダー -->
-    <section class="panel">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.8rem;">
-        <div>
-          <div style="margin-bottom:0.35rem;">
-            <a href="index.html" style="font-size:0.82rem; color:var(--accent-cyan); text-decoration:none;">← ポータルトップへ戻る</a>
-          </div>
-          <h1 style="font-size:1.45rem; margin-bottom:0.3rem;">🔬 半導体・電子部品セクター（主要20社アーカイブ）</h1>
-          <p style="font-size:0.86rem; color:var(--text-secondary);">前工程・後工程・素材・ニッチ装置のセクター長期指数と、大手・中堅・マイナー20社の現在株価・PER・理論株価レンジ一覧。</p>
-        </div>
-        <div style="text-align:right; font-size:0.8rem; color:var(--text-muted);" id="sector-updated">
-          株価同期を確認中...
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. セクター指数 長期推移チャート（拡大＆横スクロール対応） -->
+    <!-- 1. 企業選択パネル（2列表示・大手/中堅/マイナー切替） -->
     <section class="panel">
       <div class="panel-header">
-        <h2 class="panel-title">📈 半導体セクター指数の推移（2015年〜2026年 / 2015年=100）</h2>
+        <div>
+          <h2 class="panel-title">🔬 半導体・電子部品セクター 企業一覧（20社）</h2>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.2rem;">企業を選択すると、理論株価目安・長期〜日次チャート・転換点ニュースが表示されます</p>
+        </div>
         <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
-          <button class="btn" id="btn-sector-zoom" onclick="toggleSectorChartZoom()">🔍 拡大して横スクロール</button>
-        </div>
-      </div>
-      <div class="chart-box" id="sector-chart"></div>
-      <div class="chart-events-legend" id="sector-legend"></div>
-    </section>
-
-    <!-- 3. 主要企業一覧（2列表示・大手/中堅/マイナー切替・理論株価レンジバー付き） -->
-    <section class="panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">🏢 注目企業一覧（全20社・2列表示）</h2>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.2rem;">横バーの色付き帯が「理論株価レンジ」、丸い点が「現在株価の位置」を示します</p>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" id="tier-filter-btns">
           <button class="btn active" onclick="filterTier('ALL', this)">すべて (20)</button>
           <button class="btn" onclick="filterTier('大手', this)">大手 (7)</button>
           <button class="btn" onclick="filterTier('中堅', this)">中堅 (7)</button>
           <button class="btn" onclick="filterTier('マイナー', this)">マイナー (6)</button>
         </div>
       </div>
+      <div class="company-selector-grid" id="company-grid"></div>
+    </section>
 
-      <div class="company-grid-2col" id="company-grid"></div>
+    <!-- 2. 選択企業の詳細分析パネル -->
+    <section class="panel" id="detail-panel">
+      <div class="panel-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+            <span class="badge badge-muted" id="d-code">8035</span>
+            <span class="badge badge-cyan" id="d-category">製造装置</span>
+            <h2 style="font-size:1.35rem; font-weight:800;" id="d-name">東京エレクトロン</h2>
+          </div>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.45rem;" id="d-summary"></p>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.78rem; color:var(--text-muted);" id="d-price-label">現在株価（自動連動枠）</div>
+          <div style="font-size:1.65rem; font-weight:800; color:var(--accent-emerald);" id="d-price">36,800円</div>
+        </div>
+      </div>
+
+      <!-- 理論株価レンジゲージ（横バー＋現在位置マーカー＋3段階メド） -->
+      <div class="theory-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <span style="font-size:0.88rem; font-weight:700;">📐 理論株価レンジ目安（自動取得PERから逆算した参考基準）</span>
+          <span class="badge badge-emerald" id="d-theory-judge">適正レンジ内</span>
+        </div>
+        <div id="d-theory-gauge"></div>
+        <div class="theory-bar-wrap" id="d-theory-grid"></div>
+      </div>
+
+      <!-- チャート期間＆拡大スクロール＆日次期間コントロール -->
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin: 1.25rem 0 0.75rem;">
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <button class="btn active" id="mode-yearly" onclick="switchChartMode('yearly')">年単位 (長期)</button>
+          <button class="btn" id="mode-monthly" onclick="switchChartMode('monthly')">月単位 (直近)</button>
+          <button class="btn" id="mode-daily" onclick="switchChartMode('daily')">日単位 (直近)</button>
+          <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
+        </div>
+        <div class="date-filter-bar">
+          <span style="font-size:0.8rem; color:var(--text-secondary);">📅 日次期間指定:</span>
+          <input type="date" id="filter-start" class="date-input" value="2026-11-25" />
+          <span style="color:var(--text-muted);">〜</span>
+          <input type="date" id="filter-end" class="date-input" value="2026-12-07" />
+          <button class="btn" onclick="applyCustomDateRange()">適用</button>
+        </div>
+      </div>
+
+      <!-- 単独株価チャート -->
+      <div class="chart-box" id="company-chart"></div>
+
+      <!-- 転換点ニュース照合リスト -->
+      <div style="margin-top:1.4rem;">
+        <h3 style="font-size:1rem; font-weight:700;">📌 チャート転換点（①②…）と当時のニュース要因</h3>
+        <div class="event-list" id="d-events"></div>
+      </div>
     </section>
   </main>
-
-  <!-- 企業別 推移チャートモーダル -->
-  <div class="modal-backdrop" id="company-modal" onclick="closeCompanyModal()">
-    <div class="modal-card" onclick="event.stopPropagation()" style="max-width:680px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-        <span class="badge badge-cyan" id="c-modal-cat">セクター</span>
-        <button class="btn" onclick="closeCompanyModal()">✕ 閉じる</button>
-      </div>
-      <h3 style="font-size:1.25rem; margin-bottom:0.35rem;" id="c-modal-title"></h3>
-      <p style="font-size:0.88rem; color:var(--text-secondary); margin-bottom:1rem;" id="c-modal-desc"></p>
-      <div class="chart-box" id="c-modal-chart"></div>
-    </div>
-  </div>
 
   <footer class="site-footer" id="global-footer"></footer>
 
   <script src="assets/common.js"></script>
   <script src="assets/data_semiconductor.js"></script>
   <script>
-    let liveStockMap = {};
     let currentTier = "ALL";
+    let selectedCompany = SEMICONDUCTOR_COMPANIES[0];
+    let currentChartMode = "yearly";
 
-    function toggleSectorChartZoom() {
-      const box = document.getElementById("sector-chart");
-      const btn = document.getElementById("btn-sector-zoom");
+    function toggleChartZoom() {
+      const box = document.getElementById("company-chart");
+      const btn = document.getElementById("btn-chart-zoom");
       const isExpanded = box.classList.toggle("expanded");
       btn.classList.toggle("active", isExpanded);
       btn.textContent = isExpanded ? "🔎 通常サイズに戻す" : "🔍 拡大して横スクロール";
     }
 
+    function renderCompanySelector() {
+      const grid = document.getElementById("company-grid");
+      const list = SEMICONDUCTOR_COMPANIES.filter(c => currentTier === "ALL" || c.tier === currentTier);
+      grid.innerHTML = list.map(c => `
+        <button class="company-chip ${c.code === selectedCompany.code ? 'selected' : ''}" onclick="selectCompany('${c.code}')">
+          <div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.2rem;">
+              <span>${c.code}</span> ・ <span>${c.tier}</span> ・ <span>${c.category}</span>
+            </div>
+            <div style="font-weight:700; font-size:0.96rem;">${c.name}</div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div style="font-size:0.95rem; color:var(--accent-emerald); font-weight:800;">${c.currentPrice.toLocaleString()}円</div>
+            <div style="font-size:0.72rem; color:var(--text-muted);">PER: ${c.per ? c.per + "倍" : "対象外"}</div>
+          </div>
+        </button>
+      `).join("");
+    }
+
     function filterTier(tier, btn) {
       currentTier = tier;
-      document.querySelectorAll("#tier-filter-btns .btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      renderCompanies();
+      btn.parentElement.querySelectorAll(".btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderCompanySelector();
     }
 
-    function getTierBadgeClass(tier) {
-      if (tier === "大手") return "tier-major";
-      if (tier === "中堅") return "tier-mid";
-      return "tier-minor";
+    function selectCompany(code) {
+      const found = SEMICONDUCTOR_COMPANIES.find(c => c.code === code);
+      if (!found) return;
+      selectedCompany = found;
+      renderCompanySelector();
+      renderCompanyDetail();
     }
 
-    function renderCompanies() {
-      const grid = document.getElementById("company-grid");
-      const list = SEMICONDUCTOR_DATA.companies.filter(c => currentTier === "ALL" || c.tier === currentTier);
+    function renderTheoryGauge(company) {
+      const gaugeWrap = document.getElementById("d-theory-gauge");
+      const grid = document.getElementById("d-theory-grid");
+      const judgeEl = document.getElementById("d-theory-judge");
 
-      grid.innerHTML = list.map((comp) => {
-        const live = liveStockMap[comp.code] || {};
-        const price = live.currentPrice ? Number(live.currentPrice) : comp.defaultPrice;
-        const per = live.per ? live.per : comp.defaultPer;
+      // 赤字企業（PERがnullまたは0以下）の例外処理
+      if (!company.per || company.per <= 0) {
+        judgeEl.textContent = "赤字決算のためPER基準は算出対象外";
+        judgeEl.className = "badge badge-amber";
+        gaugeWrap.innerHTML = "";
+        grid.innerHTML = `
+          <div class="theory-step" style="grid-column: 1 / -1; text-align:left;">
+            <span style="font-size:0.84rem; color:var(--text-secondary);">※現在業績が赤字・構造改革フェーズのため、利益倍率（PER）による理論株価は算出していません。</span>
+          </div>
+        `;
+        return;
+      }
 
-        // 理論値レンジバー上の位置（%）を計算（fairMinを25%、fairMaxを75%位置にマッピング）
-        const span = comp.fairMax - comp.fairMin;
-        let pct = 50;
-        if (span > 0) {
-          pct = 25 + ((price - comp.fairMin) / span) * 50;
+      // 自動取得PERからEPSを逆算して3段階レンジを計算
+      const eps = company.currentPrice / company.per;
+      const lowTarget = Math.round(eps * 12);
+      const fairTarget = Math.round(eps * 16);
+      const highTarget = Math.round(eps * SECTOR_CONFIG.standardPer);
+
+      let markerColor = "#10b981";
+      if (company.currentPrice < fairTarget) {
+        judgeEl.textContent = "標準PER基準より割安圏";
+        judgeEl.className = "badge badge-emerald";
+        markerColor = "#10b981";
+      } else if (company.currentPrice <= highTarget) {
+        judgeEl.textContent = "成長期待レンジ内";
+        judgeEl.className = "badge badge-cyan";
+        markerColor = "#06b6d4";
+      } else {
+        judgeEl.textContent = "期待先行（やや割高圏）";
+        judgeEl.className = "badge badge-rose";
+        markerColor = "#f43f5e";
+      }
+
+      // 横バー上の位置（%）を計算（PER 8倍を0%・PER 12倍を25%・PER 16倍を50%・PER 22倍を75%・PER 28倍を100%目安）
+      const minScale = eps * 8;
+      const maxScale = eps * (SECTOR_CONFIG.standardPer + 6);
+      const rawPct = ((company.currentPrice - minScale) / (maxScale - minScale)) * 100;
+      const clampedPct = Math.max(5, Math.min(95, rawPct));
+
+      gaugeWrap.innerHTML = `
+        <div class="theory-gauge-container">
+          <div class="theory-track">
+            <div class="theory-tick-line" style="left:25%;" title="PER 12倍"></div>
+            <div class="theory-tick-line" style="left:50%;" title="PER 16倍"></div>
+            <div class="theory-tick-line" style="left:75%;" title="PER ${SECTOR_CONFIG.standardPer}倍"></div>
+            <div class="theory-now-marker" style="left:${clampedPct}%; border-color:${markerColor};">
+              <div class="theory-now-bubble">現在ここ: ${company.currentPrice.toLocaleString()}円 (PER ${company.per}倍)</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      grid.innerHTML = `
+        <div class="theory-step">
+          <div style="font-size:0.75rem; color:var(--text-muted);">保守的メド (PER 12倍)</div>
+          <div style="font-size:1.1rem; font-weight:800; margin-top:0.2rem;">${lowTarget.toLocaleString()}円</div>
+        </div>
+        <div class="theory-step">
+          <div style="font-size:0.75rem; color:var(--text-muted);">標準適正メド (PER 16倍)</div>
+          <div style="font-size:1.1rem; font-weight:800; color:var(--accent-cyan); margin-top:0.2rem;">${fairTarget.toLocaleString()}円</div>
+        </div>
+        <div class="theory-step">
+          <div style="font-size:0.75rem; color:var(--text-muted);">業種成長メド (PER ${SECTOR_CONFIG.standardPer}倍)</div>
+          <div style="font-size:1.1rem; font-weight:800; color:var(--accent-emerald); margin-top:0.2rem;">${highTarget.toLocaleString()}円</div>
+        </div>
+      `;
+    }
+
+    function switchChartMode(mode) {
+      currentChartMode = mode;
+      ["yearly", "monthly", "daily"].forEach(m => {
+        document.getElementById(`mode-${m}`).classList.toggle("active", m === mode);
+      });
+
+      if (mode === "yearly") {
+        MarketCommon.drawLineChart("company-chart", selectedCompany.yearly.labels, selectedCompany.yearly.values, {
+          unit: "円",
+          color: "#10b981",
+          events: selectedCompany.yearly.events
+        });
+      } else if (mode === "monthly") {
+        MarketCommon.drawLineChart("company-chart", selectedCompany.monthly.labels, selectedCompany.monthly.values, {
+          unit: "円",
+          color: "#06b6d4"
+        });
+      } else if (mode === "daily") {
+        MarketCommon.drawLineChart("company-chart", selectedCompany.daily.dates, selectedCompany.daily.values, {
+          unit: "円",
+          color: "#f59e0b"
+        });
+      }
+    }
+
+    function applyCustomDateRange() {
+      const start = document.getElementById("filter-start").value;
+      const end = document.getElementById("filter-end").value;
+      const dates = selectedCompany.daily.dates;
+      const values = selectedCompany.daily.values;
+
+      const filteredLabels = [];
+      const filteredValues = [];
+      dates.forEach((d, i) => {
+        if ((!start || d >= start) && (!end || d <= end)) {
+          filteredLabels.push(d);
+          filteredValues.push(values[i]);
         }
-        // バーの端からはみ出しすぎないよう 6%〜94% にクランプ
-        const clampedPct = Math.max(6, Math.min(94, pct));
+      });
 
-        let statusText = "適正レンジ内";
-        let dotColor = "#10b981";
-        if (price < comp.fairMin) {
-          statusText = "理論値より割安圏";
-          dotColor = "#38bdf8";
-        } else if (price > comp.fairMax) {
-          statusText = "期待先行・割高圏";
-          dotColor = "#f43f5e";
-        }
+      if (filteredLabels.length === 0) {
+        alert("指定した期間の日次データがありません。日付範囲を広げてください。");
+        return;
+      }
 
+      ["yearly", "monthly", "daily"].forEach(m => document.getElementById(`mode-${m}`).classList.remove("active"));
+      MarketCommon.drawLineChart("company-chart", filteredLabels, filteredValues, {
+        unit: "円",
+        color: "#f59e0b"
+      });
+    }
+
+    function renderCompanyDetail() {
+      const c = selectedCompany;
+      document.getElementById("d-code").textContent = c.code;
+      document.getElementById("d-category").textContent = c.category;
+      document.getElementById("d-name").textContent = c.name;
+      document.getElementById("d-summary").textContent = c.summary;
+      document.getElementById("d-price").textContent = `${c.currentPrice.toLocaleString()}円`;
+
+      renderTheoryGauge(c);
+      switchChartMode(currentChartMode);
+
+      // 転換点ニュース一覧の描画
+      const evContainer = document.getElementById("d-events");
+      const events = (c.yearly && c.yearly.events) ? c.yearly.events : [];
+      evContainer.innerHTML = events.map((ev, i) => {
+        const bg = ev.type === "low" ? "var(--accent-rose)" : "var(--accent-cyan)";
+        const yearLabel = c.yearly.labels[ev.index] || "";
         return `
-          <article class="company-card">
+          <div class="event-row">
+            <div class="event-num" style="background:${bg};">${i + 1}</div>
             <div>
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.45rem;">
-                <div>
-                  <span class="tier-badge ${getTierBadgeClass(comp.tier)}">${comp.tier}</span>
-                  <span class="badge badge-muted">${comp.code}</span>
-                  <span style="font-size:0.76rem; color:var(--text-muted); margin-left:0.25rem;">${comp.category}</span>
-                  <h3 style="font-size:1.08rem; margin-top:0.35rem;">${comp.name}</h3>
-                </div>
-                <div style="text-align:right; flex-shrink:0;">
-                  <div style="font-size:1.15rem; font-weight:800; color:var(--text-primary);">
-                    ${price.toLocaleString()}円
-                  </div>
-                  <div style="font-size:0.76rem; color:var(--text-secondary);">
-                    予想PER: <strong>${per ? per + "倍" : "-"}</strong>
-                  </div>
-                </div>
-              </div>
-              <p style="font-size:0.83rem; color:var(--text-secondary); line-height:1.55;">
-                ${comp.description}
-              </p>
+              <div style="font-size:0.8rem; color:var(--text-muted);">${yearLabel}年ごろ</div>
+              <div style="font-weight:700; font-size:0.95rem; margin-bottom:0.2rem;">${ev.title}</div>
+              <div style="font-size:0.85rem; color:var(--text-secondary);">${ev.news}</div>
             </div>
-
-            <div class="valuation-box">
-              <div class="valuation-header">
-                <span>理論株価レンジ目安</span>
-                <span style="font-weight:700; color:${dotColor};">${statusText}</span>
-              </div>
-              <div class="range-track">
-                <div class="range-fair-zone"></div>
-                <div class="range-now-dot" style="left:${clampedPct}%; border-color:${dotColor};">
-                  <span class="range-now-label">現在 ${price.toLocaleString()}円</span>
-                </div>
-              </div>
-              <div class="range-ticks">
-                <span>下限 ${comp.fairMin.toLocaleString()}円</span>
-                <span>上限 ${comp.fairMax.toLocaleString()}円</span>
-              </div>
-
-              <div style="margin-top:0.75rem; text-align:right;">
-                <button class="btn" style="font-size:0.78rem; padding:0.3rem 0.65rem;" onclick="openCompanyModal('${comp.code}')">
-                  📈 長期株価推移を見る
-                </button>
-              </div>
-            </div>
-          </article>
+          </div>
         `;
       }).join("");
     }
-
-    function openCompanyModal(code) {
-      const comp = SEMICONDUCTOR_DATA.companies.find(c => c.code === code);
-      if (!comp) return;
-      document.getElementById("c-modal-cat").textContent = `${comp.tier} ｜ ${comp.category} (${comp.code})`;
-      document.getElementById("c-modal-title").textContent = `${comp.name} の長期株価推移`;
-      document.getElementById("c-modal-desc").textContent = comp.description;
-      document.getElementById("company-modal").classList.add("open");
-
-      setTimeout(() => {
-        MarketCommon.drawLineChart("c-modal-chart", comp.historyLabels, comp.historyValues, {
-          unit: "円",
-          color: "#38bdf8"
-        });
-      }, 40);
-    }
-
-    function closeCompanyModal() {
-      document.getElementById("company-modal").classList.remove("open");
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeCompanyModal();
-    });
 
     document.addEventListener("DOMContentLoaded", async () => {
       MarketCommon.renderHeader("semiconductor");
       MarketCommon.renderFooter();
 
-      // セクター指数チャート描画
-      MarketCommon.drawLineChart("sector-chart", SEMICONDUCTOR_DATA.history.labels, SEMICONDUCTOR_DATA.history.values, {
-        unit: "pt",
-        color: "#10b981",
-        events: SEMICONDUCTOR_DATA.history.events
-      });
+      // まずローカル20社データで即座に初期描画
+      renderCompanySelector();
+      renderCompanyDetail();
 
-      const legendEl = document.getElementById("sector-legend");
-      legendEl.innerHTML = SEMICONDUCTOR_DATA.history.events.map((ev, idx) => {
-        const bg = ev.type === "low" ? "var(--accent-rose)" : "var(--accent-cyan)";
-        return `
-          <div class="legend-pill">
-            <span class="legend-num" style="background:${bg};">${idx + 1}</span>
-            <span style="color:var(--text-secondary);">${ev.label}</span>
-          </div>
-        `;
-      }).join("");
-
-      // まずローカルデフォルト値で即座に20社を描画
-      renderCompanies();
-
-      // GASから最新株価・PERを非同期取得して上書き
+      // GAS連携時は最新株価・PERをマージ（{ companies: [...] } と配列の両形式に対応）
       const gasData = await MarketCommon.fetchGasData("semiconductor");
-      if (gasData && Array.isArray(gasData.companies)) {
-        let latestUpd = "";
-        gasData.companies.forEach(row => {
-          if (row.code) {
-            liveStockMap[String(row.code).trim()] = row;
-            if (row.updatedAt) latestUpd = row.updatedAt;
+      const rows = Array.isArray(gasData) ? gasData : (gasData && Array.isArray(gasData.companies) ? gasData.companies : []);
+      if (rows.length > 0) {
+        rows.forEach(item => {
+          const target = SEMICONDUCTOR_COMPANIES.find(c => c.code === String(item.code).trim());
+          if (target) {
+            if (item.currentPrice) target.currentPrice = Number(item.currentPrice);
+            if (item.per !== undefined && item.per !== "") target.per = Number(item.per);
           }
         });
-        if (latestUpd) {
-          document.getElementById("sector-updated").textContent = `株価最終更新: ${latestUpd}`;
-        }
-        renderCompanies();
+        renderCompanySelector();
+        renderCompanyDetail();
       }
     });
   </script>
