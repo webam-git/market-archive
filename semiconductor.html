@@ -47,7 +47,98 @@
       background-color: var(--accent-emerald-dim);
     }
 
-    /* 1行枠の現在株価ボックス */
+    /* 折りたたみ式の業種チェックポイント3箇条 */
+    .sector-guide-bar {
+      margin-top: 0.75rem;
+      background-color: #0d1320;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+    }
+    .sector-guide-toggle {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--accent-cyan);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sector-guide-body {
+      display: none;
+      margin-top: 0.65rem;
+      padding-top: 0.65rem;
+      border-top: 1px dashed var(--border-color);
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .sector-guide-body.open {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    @media (max-width: 768px) {
+      .sector-guide-body.open {
+        grid-template-columns: 1fr;
+      }
+    }
+    .guide-point-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 0.55rem 0.7rem;
+    }
+
+    /* サプライチェーン相関図（選択企業の工程が光る） */
+    .supply-chain-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.4rem;
+      margin: 0.75rem 0 0.25rem;
+    }
+    @media (max-width: 768px) {
+      .supply-chain-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .sc-node {
+      background-color: #0d1320;
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 0.42rem 0.45rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+    .sc-node strong {
+      display: block;
+      font-size: 0.76rem;
+      margin-bottom: 0.1rem;
+    }
+    .sc-node.active-step {
+      border-color: var(--accent-emerald);
+      background-color: var(--accent-emerald-dim);
+      color: var(--text-primary);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.25);
+    }
+    .sc-node.active-step strong {
+      color: var(--accent-emerald);
+    }
+
+    /* 1行枠の現在株価ボックス＋100株購入目安サブ行 */
+    .price-side-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
     .price-pill-box {
       display: inline-flex;
       align-items: baseline;
@@ -57,7 +148,6 @@
       border-radius: 9px;
       padding: 0.5rem 0.9rem;
       white-space: nowrap;
-      flex-shrink: 0;
     }
     .price-pill-label {
       font-size: 0.78rem;
@@ -70,6 +160,15 @@
       color: var(--accent-emerald);
       line-height: 1.1;
     }
+    .lot-sim-line {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.2rem 0.55rem;
+      white-space: nowrap;
+    }
 
     /* 理論株価レンジ（吹き出しを点の下に配置して重なり完全解消） */
     .theory-box {
@@ -77,7 +176,7 @@
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 0.85rem 1rem;
-      margin: 0.9rem 0;
+      margin: 0.85rem 0;
     }
     .theory-header {
       display: flex;
@@ -117,7 +216,6 @@
       box-shadow: 0 0 8px rgba(16, 185, 129, 0.9);
       z-index: 3;
     }
-    /* 点の下側に配置した現在吹き出し */
     .theory-now-bubble {
       position: absolute;
       top: 17px;
@@ -134,7 +232,6 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
 
-    /* 3つのメドを常に横3列にスッキリ並べる */
     .theory-bar-wrap {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -219,18 +316,30 @@
       color: #0a0e17;
       margin-top: 0.1rem;
     }
+
+    /* 用語集ワンタップ連携リンク */
+    .glossary-inline-term {
+      color: var(--accent-cyan);
+      border-bottom: 1px dashed rgba(6, 182, 212, 0.7);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .glossary-inline-term:hover {
+      background-color: rgba(6, 182, 212, 0.14);
+      border-radius: 3px;
+    }
   </style>
 </head>
 <body>
   <header class="site-header" id="global-header"></header>
 
   <main class="main-container">
-    <!-- 1. 企業選択パネル（スクロール枠＋2列表示・大手/中堅/マイナー切替） -->
+    <!-- 1. 企業選択パネル（スクロール枠＋2列表示＋折りたたみチェックポイント） -->
     <section class="panel">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">🔬 半導体・電子部品セクター 企業一覧（20社）</h2>
-          <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.2rem;">企業を選択すると、理論株価目安・長期〜日次チャート・転換点ニュースが表示されます</p>
+          <p style="font-size:0.82rem; color:var(--text-secondary); margin-top:0.2rem;">企業を選択すると、業界内の立ち位置・理論株価目安・チャート・転換点ニュースが表示されます</p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:0.4rem;">
           <button class="btn active" onclick="filterTier('ALL', this)">すべて (20)</button>
@@ -239,6 +348,29 @@
           <button class="btn" onclick="filterTier('マイナー', this)">マイナー (6)</button>
         </div>
       </div>
+
+      <!-- 業種注目ポイント3箇条（コンパクト折りたたみ） -->
+      <div class="sector-guide-bar">
+        <button type="button" class="sector-guide-toggle" onclick="toggleSectorGuide(this)">
+          <span>💡 半導体セクターを見る3つの注目ポイント（市況・先行指標ガイド）</span>
+          <span id="guide-arrow">開く ▾</span>
+        </button>
+        <div class="sector-guide-body" id="sector-guide-body">
+          <div class="guide-point-item">
+            <strong style="color:var(--accent-emerald);">① 米国SOX指数＆AI投資</strong><br>
+            米フィラデルフィア半導体指数（SOX）やNVIDIA・TSMCの設備投資計画に日本の製造装置株は強く連動します。
+          </div>
+          <div class="guide-point-item">
+            <strong style="color:var(--accent-cyan);">② シリコンサイクル（3〜4年周期）</strong><br>
+            好況時の増産投資と不況時の在庫調整を繰り返すため、受注残や稼働率の底打ちサインが買い場になりやすいです。
+          </div>
+          <div class="guide-point-item">
+            <strong style="color:var(--accent-amber);">③ ドル円為替と輸出比率</strong><br>
+            海外売上比率が7〜9割の企業が多く、円安は営業利益の押し上げ要因、急激な円高は短期的な調整要因になります。
+          </div>
+        </div>
+      </div>
+
       <div class="company-scroll-box">
         <div class="company-selector-grid" id="company-grid"></div>
       </div>
@@ -248,17 +380,32 @@
     <section class="panel" id="detail-panel">
       <div class="panel-header" style="align-items:flex-start;">
         <div style="flex:1; min-width:220px;">
-          <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
             <span class="badge badge-muted" id="d-code">8035</span>
             <span class="badge badge-cyan" id="d-category">製造装置</span>
-            <h2 style="font-size:1.35rem; font-weight:800;" id="d-name">東京エレクトロン</h2>
+            <span class="badge badge-muted" id="d-fiscal">3月決算</span>
+            <span class="badge badge-emerald" id="d-per-rank">PER割安順位: -</span>
           </div>
-          <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.45rem;" id="d-summary"></p>
+          <h2 style="font-size:1.38rem; font-weight:800; margin-top:0.35rem;" id="d-name">東京エレクトロン</h2>
+          <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.4rem;" id="d-summary"></p>
         </div>
-        <div class="price-pill-box">
-          <span class="price-pill-label" id="d-price-label">現在株価</span>
-          <span class="price-pill-val" id="d-price">36,800円</span>
+
+        <div class="price-side-col">
+          <div class="price-pill-box">
+            <span class="price-pill-label" id="d-price-label">現在株価</span>
+            <span class="price-pill-val" id="d-price">36,800円</span>
+          </div>
+          <div class="lot-sim-line" id="d-lot-sim">100株目安: 3,680,000円</div>
         </div>
+      </div>
+
+      <!-- サプライチェーン相関図（選択企業の担当工程が光る） -->
+      <div class="supply-chain-bar" id="d-supply-chain">
+        <div class="sc-node" data-step="material"><strong>① 素材・ウェーハ</strong>信越化学 / SUMCO</div>
+        <div class="sc-node" data-step="front"><strong>② 前工程装置</strong>エレク / SCREEN / KOKUSAI</div>
+        <div class="sc-node" data-step="back"><strong>③ 後工程・搬送</strong>ディスコ / TOWA / ローツェ</div>
+        <div class="sc-node" data-step="test"><strong>④ 検査・測定</strong>アドバンテスト / レーザー / 東精</div>
+        <div class="sc-node" data-step="parts"><strong>⑤ 基板・部材・電力</strong>イビデン / ローム / 消耗品</div>
       </div>
 
       <!-- 理論株価レンジゲージ（横バー＋点の下側に現在吹き出し＋コンパクト横3列メド） -->
@@ -303,14 +450,50 @@
     </section>
   </main>
 
+  <!-- 用語ミニ解説モーダル（本文中の専門用語タップで開く） -->
+  <div class="modal-backdrop" id="mini-glossary-modal" onclick="closeMiniGlossary()">
+    <div class="modal-card" onclick="event.stopPropagation()" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+        <span class="badge badge-cyan">📖 用語ミニ解説</span>
+        <button class="btn" onclick="closeMiniGlossary()">✕ 閉じる</button>
+      </div>
+      <h3 style="font-size:1.15rem; margin-bottom:0.5rem;" id="mg-title"></h3>
+      <p style="font-size:0.9rem; color:var(--text-secondary); line-height:1.7; margin-bottom:1rem;" id="mg-desc"></p>
+      <div style="text-align:right;">
+        <a href="glossary.html" class="btn active" style="font-size:0.8rem;">株式用語集（全96語）を見る →</a>
+      </div>
+    </div>
+  </div>
+
   <footer class="site-footer" id="global-footer"></footer>
 
   <script src="assets/common.js"></script>
   <script src="assets/data_semiconductor.js"></script>
   <script>
+    // 本文中の重要キーワードに自動リンクを張るミニ辞書
+    const INLINE_GLOSSARY = {
+      "前工程": "シリコンウェーハ上に回路を焼き付ける製造工程（露光・成膜・エッチング・洗浄など）。",
+      "後工程": "回路が完成したウェーハを切り出し、チップの保護封止（パッケージング）や最終検査を行う工程。",
+      "HBM": "広帯域メモリ（High Bandwidth Memory）。DRAMを垂直に何層も積み重ねたAIサーバー向けの超高速メモリ。",
+      "EUV": "極端紫外線（Extreme Ultraviolet）露光。最先端の微細な半導体回路を焼き付ける次世代露光技術。",
+      "シリコンウェーハ": "半導体の土台となる超高純度シリコンの円盤。信越化学工業とSUMCOの日本勢2社で世界シェアの過半数を握ります。",
+      "ウェーハ": "半導体の土台となる超高純度シリコンの円盤（シリコンウェーハ）。",
+      "パワー半導体": "電力の制御・変換を担う半導体。EVやAIデータセンター電源向けに省エネ性能の高いSiC（炭化ケイ素）などが注目されています。",
+      "ファウンドリ": "自社設計は行わず、他社からの受託で半導体の製造だけを専門に行う工場・企業（台湾TSMCなど）。",
+      "株式分割": "1株を5株や10株などに細かく分けること。1単元あたりの購入金額が下がり個人投資家が買いやすくなります。",
+      "チップレット": "複数の小さな半導体チップを1つのパッケージ内に高密度に組み合わせて高性能化する先端実装技術。"
+    };
+
     let currentTier = "ALL";
     let selectedCompany = SEMICONDUCTOR_COMPANIES[0];
     let currentChartMode = "yearly";
+
+    function toggleSectorGuide(btn) {
+      const body = document.getElementById("sector-guide-body");
+      const arrow = document.getElementById("guide-arrow");
+      const isOpen = body.classList.toggle("open");
+      arrow.textContent = isOpen ? "閉じる ▴" : "開く ▾";
+    }
 
     function toggleChartZoom() {
       const box = document.getElementById("company-chart");
@@ -318,6 +501,57 @@
       const isExpanded = box.classList.toggle("expanded");
       btn.classList.toggle("active", isExpanded);
       btn.textContent = isExpanded ? "🔎 通常サイズに戻す" : "🔍 拡大して横スクロール";
+    }
+
+    // テキスト内の専門用語をタップ可能な用語リンクに変換
+    function linkifyGlossaryTerms(text) {
+      if (!text) return "";
+      let html = text;
+      const keys = Object.keys(INLINE_GLOSSARY).sort((a, b) => b.length - a.length);
+      keys.forEach(term => {
+        const regex = new RegExp(`(${term})`, "g");
+        html = html.replace(regex, `<span class="glossary-inline-term" onclick="openMiniGlossary('${term}')">$1</span>`);
+      });
+      return html;
+    }
+
+    function openMiniGlossary(term) {
+      const desc = INLINE_GLOSSARY[term];
+      if (!desc) return;
+      document.getElementById("mg-title").textContent = term;
+      document.getElementById("mg-desc").textContent = desc;
+      document.getElementById("mini-glossary-modal").classList.add("open");
+    }
+
+    function closeMiniGlossary() {
+      document.getElementById("mini-glossary-modal").classList.remove("open");
+    }
+
+    // 選択企業のカテゴリからサプライチェーン工程（material / front / back / test / parts）を判定
+    function detectSupplyChainStep(company) {
+      const cat = (company.category || "") + " " + (company.summary || "");
+      if (cat.includes("ウェーハ") || cat.includes("素材") || cat.includes("化学材料")) return "material";
+      if (cat.includes("検査") || cat.includes("テスタ") || cat.includes("プローバ") || cat.includes("測定")) return "test";
+      if (cat.includes("前工程") || cat.includes("洗浄") || cat.includes("成膜")) return "front";
+      if (cat.includes("後工程") || cat.includes("切断") || cat.includes("モールディング") || cat.includes("搬送") || cat.includes("貼合")) return "back";
+      return "parts";
+    }
+
+    function updateSupplyChainHighlight(company) {
+      const step = detectSupplyChainStep(company);
+      document.querySelectorAll("#d-supply-chain .sc-node").forEach(node => {
+        node.classList.toggle("active-step", node.getAttribute("data-step") === step);
+      });
+    }
+
+    // セクター内のPER割安順位を計算
+    function getPerRankText(company) {
+      if (!company.per || company.per <= 0) return "PER順位: 対象外";
+      const valid = SEMICONDUCTOR_COMPANIES
+        .filter(c => c.per && c.per > 0)
+        .sort((a, b) => a.per - b.per);
+      const rank = valid.findIndex(c => c.code === company.code) + 1;
+      return rank > 0 ? `セクターPER割安 ${rank}位 / ${valid.length}社` : "PER順位: -";
     }
 
     function renderCompanySelector() {
@@ -358,10 +592,14 @@
       const gaugeWrap = document.getElementById("d-theory-gauge");
       const grid = document.getElementById("d-theory-grid");
       const judgeEl = document.getElementById("d-theory-judge");
+      const lotSimEl = document.getElementById("d-lot-sim");
+
+      const lotYen = (company.currentPrice * 100).toLocaleString();
 
       if (!company.per || company.per <= 0) {
         judgeEl.textContent = "赤字決算のためPER基準は算出対象外";
         judgeEl.className = "badge badge-amber";
+        lotSimEl.textContent = `100株購入目安: ${lotYen}円`;
         gaugeWrap.innerHTML = "";
         grid.innerHTML = `
           <div class="theory-step" style="grid-column: 1 / -1; text-align:left; padding:0.6rem 0.75rem;">
@@ -375,6 +613,11 @@
       const lowTarget = Math.round(eps * 12);
       const fairTarget = Math.round(eps * 16);
       const highTarget = Math.round(eps * SECTOR_CONFIG.standardPer);
+
+      // 標準適正（PER16倍）までの乖離率（%）を計算
+      const diffPct = (((fairTarget - company.currentPrice) / company.currentPrice) * 100).toFixed(1);
+      const diffSign = Number(diffPct) >= 0 ? `+${diffPct}%` : `${diffPct}%`;
+      lotSimEl.innerHTML = `100株: <strong>${lotYen}円</strong> ｜ 標準適正比: <strong style="color:${Number(diffPct) >= 0 ? 'var(--accent-emerald)' : 'var(--accent-amber)'};">${diffSign}</strong>`;
 
       let markerColor = "#10b981";
       if (company.currentPrice < fairTarget) {
@@ -481,10 +724,13 @@
       const c = selectedCompany;
       document.getElementById("d-code").textContent = c.code;
       document.getElementById("d-category").textContent = c.category;
+      document.getElementById("d-fiscal").textContent = c.fiscalMonth ? `${c.fiscalMonth}決算` : "3月決算";
+      document.getElementById("d-per-rank").textContent = getPerRankText(c);
       document.getElementById("d-name").textContent = c.name;
-      document.getElementById("d-summary").textContent = c.summary;
+      document.getElementById("d-summary").innerHTML = linkifyGlossaryTerms(c.summary);
       document.getElementById("d-price").textContent = `${c.currentPrice.toLocaleString()}円`;
 
+      updateSupplyChainHighlight(c);
       renderTheoryGauge(c);
       switchChartMode(currentChartMode);
 
@@ -499,12 +745,16 @@
             <div>
               <div style="font-size:0.8rem; color:var(--text-muted);">${yearLabel}年ごろ</div>
               <div style="font-weight:700; font-size:0.95rem; margin-bottom:0.2rem;">${ev.title}</div>
-              <div style="font-size:0.85rem; color:var(--text-secondary);">${ev.news}</div>
+              <div style="font-size:0.85rem; color:var(--text-secondary);">${linkifyGlossaryTerms(ev.news)}</div>
             </div>
           </div>
         `;
       }).join("");
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMiniGlossary();
+    });
 
     document.addEventListener("DOMContentLoaded", async () => {
       MarketCommon.renderHeader("semiconductor");
