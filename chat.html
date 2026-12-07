@@ -58,26 +58,33 @@
     .chat-right-col {
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
+      gap: 0.5rem;
     }
+    /* ★2行固定スタイル（1行目：ユーザー名、2行目：ステータス＆同期ボタン） */
     .chat-topbar {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.45rem;
+      flex-direction: column;
+      gap: 0.4rem;
       padding: 0 0.15rem;
     }
-    .chat-topbar-left {
+    .chat-topbar-row1 {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.45rem;
     }
-    .chat-topbar-right {
+    .chat-topbar-row2 {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
-      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+    /* 同期ボタンの実行中スタイル（違う色で同期中表示） */
+    .btn-sync-running {
+      background-color: rgba(245, 158, 11, 0.18) !important;
+      border-color: rgba(245, 158, 11, 0.65) !important;
+      color: var(--accent-amber) !important;
+      font-weight: 700;
+      cursor: wait;
     }
     .chat-main {
       background-color: var(--bg-surface);
@@ -205,17 +212,18 @@
         <div id="thread-list" style="display:flex; flex-direction:column; gap:0.4rem;"></div>
       </aside>
 
-      <!-- 右側：欄外操作バー ＋ チャット本体 -->
+      <!-- 右側：欄外2行操作バー ＋ チャット本体 -->
       <div class="chat-right-col">
-        <!-- チャット欄外の上部バー（ユーザー名・同期ステータス・今すぐ同期） -->
         <div class="chat-topbar">
-          <div class="chat-topbar-left">
+          <!-- 1行目：ユーザー名 -->
+          <div class="chat-topbar-row1">
             <span style="font-size:0.76rem; color:var(--text-secondary); font-weight:700; white-space:nowrap;">ユーザー名:</span>
-            <input type="text" id="user-nickname" class="chat-input" style="max-width:170px; padding:0.28rem 0.55rem; font-size:0.8rem;" placeholder="ユーザー名を入力..." onchange="saveNickname()" oninput="onNicknameInput()" />
+            <input type="text" id="user-nickname" class="chat-input" style="max-width:190px; padding:0.28rem 0.55rem; font-size:0.8rem;" placeholder="ユーザー名を入力..." onchange="saveNickname()" oninput="onNicknameInput()" />
           </div>
-          <div class="chat-topbar-right">
+          <!-- 2行目：共有ステータス＆今すぐ同期ボタン -->
+          <div class="chat-topbar-row2">
             <span class="badge badge-emerald" id="sync-status-badge" style="font-size:0.68rem;">🟢 共有リアルタイム同期中（10秒自動更新）</span>
-            <button class="btn" style="padding:0.26rem 0.55rem; font-size:0.75rem; white-space:nowrap;" onclick="syncChatFromGas(true)">🔄 今すぐ同期</button>
+            <button type="button" class="btn" id="manual-sync-btn" style="padding:0.28rem 0.65rem; font-size:0.76rem; white-space:nowrap; min-width:108px; justify-content:center;" onclick="syncChatFromGas(true)">🔄 今すぐ同期</button>
           </div>
         </div>
 
@@ -303,7 +311,7 @@
     let isBusy = false;
     let lastMutationAt = 0;
     const deletedMsgFingerprints = new Set();
-    let pendingAdminAction = null; // 管理者認証モーダル完了後に実行するコールバック情報
+    let pendingAdminAction = null;
 
     function saveThreadsLocal() {
       localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(threads));
@@ -417,7 +425,6 @@
       return `${threadId}::${m.sender}::${String(m.text || "").trim()}`;
     }
 
-    // Googleパスワードマネジャー対応モーダル制御
     function openAdminModal(descText, actionObj) {
       pendingAdminAction = actionObj;
       document.getElementById("admin-modal-desc").textContent = descText;
@@ -510,7 +517,14 @@
       if (!isManual && Date.now() - lastMutationAt < 4000) return;
 
       const badge = document.getElementById("sync-status-badge");
-      if (isManual) badge.textContent = "⏳ 同期中...";
+      const syncBtn = document.getElementById("manual-sync-btn");
+
+      // ★クリックした「今すぐ同期」ボタン自体が違う色（アンバー）で「同期中...」に変化
+      if (isManual && syncBtn) {
+        syncBtn.disabled = true;
+        syncBtn.classList.add("btn-sync-running");
+        syncBtn.textContent = "⏳ 同期中...";
+      }
 
       try {
         const res = await fetch(`${GAS_WEB_APP_URL}?type=chat&_t=${Date.now()}`);
@@ -551,6 +565,12 @@
       } catch (e) {
         badge.className = "badge badge-muted";
         badge.textContent = "⚪ ローカル保存モード（GAS未接続）";
+      } finally {
+        if (isManual && syncBtn) {
+          syncBtn.disabled = false;
+          syncBtn.classList.remove("btn-sync-running");
+          syncBtn.textContent = "🔄 今すぐ同期";
+        }
       }
     }
 
@@ -628,7 +648,6 @@
       const myName = document.getElementById("user-nickname").value.trim();
       const isMine = myName && targetMsg.sender === myName;
 
-      // 他人の投稿を削除する場合はGoogleパスワードマネジャー対応モーダルを開く
       if (!isMine) {
         openAdminModal(`「${targetMsg.sender}」の投稿を削除するには管理者パスワードが必要です。`, {
           type: "delete_msg",
@@ -719,7 +738,6 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
-      // 保存済みのユーザー名があれば復元、なければ初期状態は空欄
       const savedNick = localStorage.getItem(NICKNAME_KEY);
       if (savedNick) {
         document.getElementById("user-nickname").value = savedNick;
