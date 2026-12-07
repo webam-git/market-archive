@@ -11,6 +11,24 @@
       justify-content: flex-end;
       margin-top: 0.55rem;
     }
+    .nikkei-chart-toggle {
+      margin-top: 0.55rem;
+      width: 100%;
+      padding: 0.32rem 0.6rem;
+      font-size: 0.76rem;
+      justify-content: center;
+      background-color: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--accent-emerald);
+    }
+    .nikkei-chart-toggle:hover {
+      background-color: rgba(16, 185, 129, 0.22);
+    }
+    .nikkei-chart-toggle.active {
+      background-color: var(--accent-emerald);
+      color: #0a0e17;
+      font-weight: 800;
+    }
   </style>
 </head>
 <body>
@@ -23,6 +41,9 @@
         <div class="metric-label">日経平均株価（基準指数）</div>
         <div class="metric-value" id="m-nikkei">読込中...</div>
         <div class="metric-diff" id="m-nikkei-diff" style="color:var(--text-muted);">データ同期中</div>
+        <button type="button" class="btn nikkei-chart-toggle" id="btn-toggle-nikkei" onclick="toggleNikkeiPanel()">
+          📈 長期推移を見る ▾
+        </button>
       </div>
       <div class="metric-card">
         <div class="metric-label">米国 S&P500</div>
@@ -41,8 +62,8 @@
       </div>
     </section>
 
-    <!-- 2. 日経平均 超長期推移チャート（拡大ボタンをグラフ下の右端に配置） -->
-    <section class="panel">
+    <!-- 2. 日経平均 超長期推移チャート（初期は非表示・日経平均カードのボタンで開閉） -->
+    <section class="panel" id="nikkei-chart-panel" style="display:none;">
       <div class="panel-header">
         <h2 class="panel-title">📈 日経平均株価の長期推移（1995年〜2026年）</h2>
         <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" id="nikkei-range-btns">
@@ -62,7 +83,7 @@
     <section class="panel">
       <div class="panel-header">
         <div>
-          <h2 class="panel-title">📰 主要マーケットニュース <span class="badge badge-cyan">30分おき自動更新</span></h2>
+          <h2 class="panel-title">📰 主要マーケットニュース <span class="badge badge-cyan">1時間おき自動更新</span></h2>
           <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.2rem;">タグで表示ジャンル切替（各20件表示）・記事タップで詳細モーダルが開きます</p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" id="news-tag-btns">
@@ -154,7 +175,26 @@
     let ALL_NEWS = [];
     let FILTERED_NEWS = [];
     let currentNewsTag = "株式・市況";
+    let currentNikkeiRange = "all";
     const MAX_NEWS_PER_TAG = 20;
+
+    function toggleNikkeiPanel() {
+      const panel = document.getElementById("nikkei-chart-panel");
+      const btn = document.getElementById("btn-toggle-nikkei");
+      const isHidden = panel.style.display === "none";
+
+      if (isHidden) {
+        panel.style.display = "block";
+        btn.classList.add("active");
+        btn.textContent = "📈 長期推移を閉じる ▴";
+        const activeRangeBtn = document.querySelector("#nikkei-range-btns .btn.active");
+        switchNikkeiRange(currentNikkeiRange, activeRangeBtn);
+      } else {
+        panel.style.display = "none";
+        btn.classList.remove("active");
+        btn.textContent = "📈 長期推移を見る ▾";
+      }
+    }
 
     function toggleChartZoom() {
       const box = document.getElementById("nikkei-chart");
@@ -165,10 +205,11 @@
     }
 
     function switchNikkeiRange(range, btn) {
+      currentNikkeiRange = range;
       document.querySelectorAll("#nikkei-range-btns .btn").forEach(b => {
-        if (b.id !== "btn-chart-zoom") b.classList.remove("active");
+        b.classList.remove("active");
       });
-      btn.classList.add("active");
+      if (btn) btn.classList.add("active");
 
       let startIdx = 0;
       if (range === "2010") startIdx = 6;
@@ -274,7 +315,6 @@
     document.addEventListener("DOMContentLoaded", async () => {
       MarketCommon.renderHeader("index");
       MarketCommon.renderFooter();
-      switchNikkeiRange("all", document.querySelector("#nikkei-range-btns .btn.active"));
 
       const cached = localStorage.getItem("ma_top_cache");
       if (cached) {
