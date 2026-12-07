@@ -8,24 +8,24 @@
   <style>
     .chat-layout {
       display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 0.9rem;
-      min-height: 500px;
+      grid-template-columns: 270px 1fr;
+      gap: 0.85rem;
+      align-items: start;
     }
     .thread-sidebar {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 0.85rem;
+      padding: 0.75rem;
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      gap: 0.55rem;
     }
     .thread-item {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 9px;
-      padding: 0.6rem 0.7rem;
+      border-radius: 8px;
+      padding: 0.5rem 0.65rem;
       cursor: pointer;
       transition: all 0.18s;
       display: flex;
@@ -44,8 +44,8 @@
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-muted);
-      font-size: 0.75rem;
-      padding: 0.2rem 0.4rem;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.35rem;
       border-radius: 5px;
       cursor: pointer;
       flex-shrink: 0;
@@ -59,19 +59,18 @@
       background-color: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: 12px;
-      padding: 0.85rem 1rem;
+      padding: 0.75rem 0.9rem;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
     }
     .message-stream {
-      flex: 1;
       overflow-y: auto;
-      max-height: 410px;
+      min-height: 180px;
+      max-height: 290px;
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
-      padding: 0.5rem 0.2rem;
+      gap: 0.35rem;
+      padding: 0.45rem 0.2rem;
     }
     .msg-row {
       display: flex;
@@ -87,9 +86,9 @@
       max-width: 82%;
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 0.42rem 0.7rem;
-      line-height: 1.45;
+      border-radius: 9px;
+      padding: 0.32rem 0.62rem;
+      line-height: 1.38;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -101,24 +100,24 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.55rem;
-      font-size: 0.7rem;
+      gap: 0.5rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
-      margin-bottom: 0.15rem;
+      margin-bottom: 0.1rem;
     }
     .msg-text {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: var(--text-primary);
     }
     .msg-del-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       cursor: pointer;
       padding: 0 0.15rem;
       line-height: 1;
-      opacity: 0.65;
+      opacity: 0.7;
     }
     .msg-del-btn:hover {
       color: var(--accent-rose);
@@ -126,9 +125,9 @@
     }
     .chat-input-bar {
       display: flex;
-      gap: 0.5rem;
-      margin-top: 0.7rem;
-      padding-top: 0.7rem;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+      padding-top: 0.55rem;
       border-top: 1px solid var(--border-color);
     }
     .chat-input {
@@ -136,12 +135,14 @@
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       color: var(--text-primary);
-      padding: 0.5rem 0.75rem;
-      border-radius: 8px;
+      padding: 0.42rem 0.65rem;
+      border-radius: 7px;
+      font-size: 0.85rem;
     }
     @media (max-width: 768px) {
       .chat-layout { grid-template-columns: 1fr; }
       .msg-bubble { max-width: 92%; }
+      .message-stream { max-height: 260px; }
     }
   </style>
 </head>
@@ -149,41 +150,41 @@
   <header class="site-header" id="global-header"></header>
 
   <main class="main-container">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.7rem;">
       <div>
-        <h2 style="font-size:1.2rem; font-weight:800;">💬 オープンチャットスペース</h2>
-        <p style="font-size:0.8rem; color:var(--text-secondary);">銘柄の雑談・企業追加リクエスト・サイト改善案などを自由にやり取りできる共有チャットです</p>
+        <h2 style="font-size:1.15rem; font-weight:800;">💬 オープンチャットスペース</h2>
+        <p style="font-size:0.78rem; color:var(--text-secondary);">銘柄の雑談・企業追加リクエスト・サイト改善案などを自由にやり取りできる共有チャットです</p>
       </div>
-      <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
-        <input type="text" id="user-nickname" class="chat-input" style="max-width:125px; padding:0.32rem 0.55rem; font-size:0.8rem;" value="Akky" placeholder="表示名" onchange="saveNickname()" />
-        <button class="btn" style="padding:0.32rem 0.6rem; font-size:0.78rem;" onclick="syncChatFromGas(true)">🔄 今すぐ同期</button>
-        <button class="btn" style="padding:0.32rem 0.6rem; font-size:0.78rem;" onclick="resetUnreadState()">未読リセット</button>
+      <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+        <span style="font-size:0.76rem; color:var(--text-secondary); font-weight:700;">ユーザー名:</span>
+        <input type="text" id="user-nickname" class="chat-input" style="max-width:120px; padding:0.28rem 0.5rem; font-size:0.8rem;" value="Akky" placeholder="ユーザー名" onchange="saveNickname()" />
+        <button class="btn" style="padding:0.28rem 0.55rem; font-size:0.76rem;" onclick="syncChatFromGas(true)">🔄 今すぐ同期</button>
+        <button class="btn" style="padding:0.28rem 0.55rem; font-size:0.76rem;" onclick="resetUnreadState()">未読リセット</button>
       </div>
     </div>
 
     <div class="chat-layout">
       <!-- スレッド一覧 -->
       <aside class="thread-sidebar">
-        <div style="display:flex; gap:0.4rem;">
-          <input type="text" id="new-thread-title" class="chat-input" style="font-size:0.8rem; padding:0.4rem 0.6rem;" placeholder="新規スレッド名..." />
-          <button class="btn active" style="padding:0.4rem 0.65rem; font-size:0.8rem; white-space:nowrap;" onclick="createThread()">＋作成</button>
+        <div style="display:flex; gap:0.35rem;">
+          <input type="text" id="new-thread-title" class="chat-input" style="font-size:0.78rem; padding:0.35rem 0.55rem;" placeholder="新規スレッド名..." />
+          <button class="btn active" style="padding:0.35rem 0.6rem; font-size:0.78rem; white-space:nowrap;" onclick="createThread()">＋作成</button>
         </div>
-        <div id="thread-list" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
+        <div id="thread-list" style="display:flex; flex-direction:column; gap:0.4rem;"></div>
       </aside>
 
       <!-- メッセージ画面 -->
       <section class="chat-main">
-        <div style="display:flex; flex-direction:column; flex:1;">
-          <div style="padding-bottom:0.55rem; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
-            <h3 id="active-thread-title" style="font-size:1rem;"></h3>
-            <span class="badge badge-emerald" id="sync-status-badge" style="font-size:0.7rem;">🟢 共有リアルタイム同期中（10秒自動更新）</span>
-          </div>
-          <div class="message-stream" id="message-stream"></div>
+        <div style="padding-bottom:0.45rem; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+          <h3 id="active-thread-title" style="font-size:0.96rem;"></h3>
+          <span class="badge badge-emerald" id="sync-status-badge" style="font-size:0.68rem;">🟢 共有リアルタイム同期中（10秒自動更新）</span>
         </div>
+
+        <div class="message-stream" id="message-stream"></div>
 
         <form class="chat-input-bar" onsubmit="sendMessage(event)">
           <input type="text" id="msg-input" class="chat-input" placeholder="メッセージを入力してEnter..." required />
-          <button type="submit" class="btn active" id="send-btn">送信</button>
+          <button type="submit" class="btn active" style="padding:0.42rem 0.85rem; font-size:0.84rem;" id="send-btn">送信</button>
         </form>
       </section>
     </div>
@@ -193,7 +194,7 @@
 
   <script src="assets/common.js"></script>
   <script>
-    const CHAT_CACHE_KEY = "ma_chat_threads_v3";
+    const CHAT_CACHE_KEY = "ma_chat_threads_v4";
     const NICKNAME_KEY = "ma_chat_nickname";
     const ADMIN_PASSWORD = "aky1234$";
 
@@ -227,6 +228,7 @@
     let threads = JSON.parse(localStorage.getItem(CHAT_CACHE_KEY) || "null") || DEFAULT_THREADS;
     let activeThreadId = threads[0].id;
     let isBusy = false;
+    let lastMutationAt = 0; // 送信・削除直後の古い同期データ上書きを防止するタイムスタンプ
 
     function saveThreadsLocal() {
       localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(threads));
@@ -263,10 +265,10 @@
           <div class="thread-item ${t.id === activeThreadId ? 'active' : ''}" onclick="openThread('${t.id}')">
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:0.35rem;">
-                <span style="font-weight:700; font-size:0.84rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.title)}</span>
-                ${isUnread ? '<span class="badge badge-emerald" style="font-size:0.65rem; padding:0.1rem 0.35rem;">未読</span>' : ''}
+                <span style="font-weight:700; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.title)}</span>
+                ${isUnread ? '<span class="badge badge-emerald" style="font-size:0.62rem; padding:0.08rem 0.3rem;">未読</span>' : ''}
               </div>
-              <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.15rem;">投稿数: ${t.messages.length}件</div>
+              <div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.12rem;">投稿数: ${t.messages.length}件</div>
             </div>
             <button type="button" class="thread-del-btn" title="管理者権限でスレッド削除" onclick="deleteThreadAdmin(event, '${t.id}')">🗑️</button>
           </div>
@@ -300,7 +302,7 @@
           <div class="msg-row ${isMine ? 'mine' : ''}">
             <div class="msg-bubble">
               <div class="msg-header">
-                <div style="display:flex; align-items:center; gap:0.4rem;">
+                <div style="display:flex; align-items:center; gap:0.38rem;">
                   <strong style="color:${isMine ? 'var(--accent-emerald)' : 'var(--accent-cyan)'};">${escapeHtml(m.sender)}</strong>
                   <span>${escapeHtml(m.time)}</span>
                 </div>
@@ -355,6 +357,9 @@
 
     async function syncChatFromGas(isManual = false) {
       if (!GAS_WEB_APP_URL || isBusy) return;
+      // 送信・削除完了から3秒以内の自動ポーリングはスキップ（古いキャッシュによる復活防止）
+      if (!isManual && Date.now() - lastMutationAt < 3000) return;
+
       const badge = document.getElementById("sync-status-badge");
       if (isManual) badge.textContent = "⏳ 同期中...";
 
@@ -362,6 +367,9 @@
         const res = await fetch(`${GAS_WEB_APP_URL}?type=chat&_t=${Date.now()}`);
         if (!res.ok) throw new Error("HTTP error");
         const data = await res.json();
+
+        // 通信中にユーザーが送信・削除操作を行っていたら結果を破棄
+        if (isBusy || (!isManual && Date.now() - lastMutationAt < 3000)) return;
 
         if (data && Array.isArray(data.threads)) {
           const prevActive = threads.find(t => t.id === activeThreadId);
@@ -441,13 +449,14 @@
         time: timeStr,
         text: text
       });
+      lastMutationAt = Date.now();
       isBusy = false;
       sendBtn.disabled = false;
       sendBtn.textContent = "送信";
-      syncChatFromGas(false);
     }
 
     async function deleteMessage(threadId, msgId, fallbackIndex) {
+      if (isBusy) return;
       const thread = threads.find(t => t.id === threadId);
       if (!thread) return;
       const targetMsg = thread.messages.find(m => m.msgId === msgId) || thread.messages[fallbackIndex];
@@ -456,7 +465,6 @@
       const myName = document.getElementById("user-nickname").value.trim();
       const isMine = myName && targetMsg.sender === myName;
 
-      // 自分以外の投稿を消す場合は管理者パスワードを要求
       if (!isMine) {
         const pw = prompt("他メンバーの投稿を削除するには管理者パスワードを入力してください：");
         if (pw === null) return;
@@ -468,14 +476,12 @@
         if (!confirm(`「${targetMsg.text}」を削除しますか？`)) return;
       }
 
-      // 画面から即時削除
       thread.messages = thread.messages.filter((m, idx) =>
         targetMsg.msgId ? m.msgId !== targetMsg.msgId : idx !== fallbackIndex
       );
       saveThreadsLocal();
       openThread(activeThreadId, true);
 
-      // GAS側スプレッドシートからも削除
       isBusy = true;
       await postChatActionToGas({
         action: "chat_delete_msg",
@@ -485,8 +491,8 @@
         time: targetMsg.time,
         text: targetMsg.text
       });
+      lastMutationAt = Date.now();
       isBusy = false;
-      syncChatFromGas(false);
     }
 
     async function createThread() {
@@ -519,12 +525,13 @@
         time: timeStr,
         text: initText
       });
+      lastMutationAt = Date.now();
       isBusy = false;
-      syncChatFromGas(false);
     }
 
     async function deleteThreadAdmin(event, threadId) {
       event.stopPropagation();
+      if (isBusy) return;
       const target = threads.find(t => t.id === threadId);
       if (!target) return;
 
@@ -549,8 +556,8 @@
         threadId: threadId,
         adminPassword: pw
       });
+      lastMutationAt = Date.now();
       isBusy = false;
-      syncChatFromGas(false);
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
