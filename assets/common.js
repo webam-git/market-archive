@@ -6,7 +6,7 @@
 const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz8VsNnZRowfc9jjNsdwiGAFxs8y_PfvqBLC1zE9MYBvnq7lgdXG-ov8do2YWcXZE_NaQ/exec";
 
 const MarketCommon = {
-  // 全ページ共通ナビゲーションの描画（等間隔＆業種プルダウン＆チャットスペース名称変更）
+  // 全ページ共通ナビゲーションの描画（外タップで閉じる業種プルダウン対応）
   renderHeader(activePage) {
     const headerEl = document.getElementById("global-header");
     if (!headerEl) return;
@@ -25,13 +25,12 @@ const MarketCommon = {
           <a href="index.html" class="nav-link ${activePage === 'index' ? 'active' : ''}">🏛️ ポータルトップ</a>
 
           <div class="nav-dropdown" id="sector-dropdown">
-            <button type="button" class="nav-dropdown-btn ${isSectorActive ? 'active' : ''}" onclick="document.getElementById('sector-dropdown').classList.toggle('open')">
+            <button type="button" class="nav-dropdown-btn ${isSectorActive ? 'active' : ''}" id="sector-dropdown-btn">
               🗂️ 業種別アーカイブ ▾
             </button>
             <div class="nav-dropdown-menu">
               <a href="semiconductor.html" class="dropdown-item">
                 <span>🔬 半導体・電子部品</span>
-                <span class="badge badge-emerald" style="font-size:0.68rem;">公開中</span>
               </a>
               <div class="dropdown-item disabled"><span>🌐 総合商社・卸売</span><span style="font-size:0.7rem;">準備中</span></div>
               <div class="dropdown-item disabled"><span>🏦 銀行・金融</span><span style="font-size:0.7rem;">準備中</span></div>
@@ -44,6 +43,25 @@ const MarketCommon = {
         </nav>
       </div>
     `;
+
+    // プルダウン開閉＆画面の他所をタップしたら閉じるイベント（重複登録防止付き）
+    const dropdown = document.getElementById("sector-dropdown");
+    const btn = document.getElementById("sector-dropdown-btn");
+    if (dropdown && btn) {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle("open");
+      });
+    }
+    if (!window._maDropdownOutsideBound) {
+      window._maDropdownOutsideBound = true;
+      document.addEventListener("click", (e) => {
+        const dd = document.getElementById("sector-dropdown");
+        if (dd && !dd.contains(e.target)) {
+          dd.classList.remove("open");
+        }
+      });
+    }
   },
 
   // 共通フッターの描画
