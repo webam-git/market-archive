@@ -46,20 +46,22 @@
         </div>
       </div>
       <div class="chart-box" id="nikkei-chart"></div>
-      <!-- チャート上の番号ピン（①②…）の解説エリア -->
       <div class="chart-events-legend" id="nikkei-legend"></div>
     </section>
 
-    <!-- 3. 主要マーケットニュース（約5件分の枠内スクロール表示） -->
+    <!-- 3. 主要マーケットニュース（タグ別切り替え・各タグ最新20件表示） -->
     <section class="panel">
       <div class="panel-header">
         <div>
           <h2 class="panel-title">📰 主要マーケットニュース <span class="badge badge-cyan">30分おき自動更新</span></h2>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.2rem;">枠内スクロールで一覧閲覧・記事タップで詳細モーダルが開きます</p>
+          <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.2rem;">タグで表示ジャンル切替（各20件表示）・記事タップで詳細モーダルが開きます</p>
         </div>
-        <div style="display:flex; gap:0.4rem;">
-          <button class="btn active" id="btn-news-20" onclick="toggleNewsView(20)">最新20件</button>
-          <button class="btn" id="btn-news-50" onclick="toggleNewsView(50)">履歴50件</button>
+        <div style="display:flex; flex-wrap:wrap; gap:0.4rem;" id="news-tag-btns">
+          <button class="btn active" onclick="switchNewsTag('経済・株式', this)">経済・株式</button>
+          <button class="btn" onclick="switchNewsTag('経済・市況', this)">経済・市況</button>
+          <button class="btn" onclick="switchNewsTag('国内経済・政策', this)">国内経済・政策</button>
+          <button class="btn" onclick="switchNewsTag('企業・ビジネス', this)">企業・ビジネス</button>
+          <button class="btn" onclick="switchNewsTag('テクノロジー・半導体', this)">テクノロジー・半導体</button>
         </div>
       </div>
       <div class="news-scroll-box">
@@ -76,7 +78,7 @@
         <a href="semiconductor.html" class="sector-card available">
           <div>
             <h3 style="font-size:1.05rem; margin-bottom:0.45rem;">🔬 半導体・電子部品</h3>
-            <p style="font-size:0.84rem; color:var(--text-secondary);">製造装置・素材・後工程・電子部品の長期推移、理論株価レンジ、月次AI企業コメント。</p>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">製造装置・素材・後工程・電子部品の長期推移、理論株価レンジ、企業別データ。</p>
           </div>
           <div style="margin-top:0.9rem; font-size:0.82rem; font-weight:700; color:var(--accent-emerald);">詳細ページを開く →</div>
         </a>
@@ -141,19 +143,10 @@
       ]
     };
 
-    let ALL_NEWS = [
-      {
-        time: "2026-12-07 12:00",
-        source: "経済ニュース速報",
-        tag: "半導体・AI",
-        title: "次世代AIデータセンター向けHBM投資が2027年も拡大見通し、国内製造装置株に買い",
-        summary: "大手クラウド事業者の設備投資計画の上方修正を受け、後工程・検査装置メーカーを中心に資金が流入。",
-        body: "米大手ハイパースケーラー各社が2027年度のAIインフラ向け設備投資額を従来計画から15%引き上げる方針を示したことで、広帯域メモリ（HBM）の積層工程や精密検査装置を手掛ける日本企業への受注拡大期待が高まっています。",
-        url: "#"
-      }
-    ];
-
-    let currentNewsLimit = 20;
+    let ALL_NEWS = [];
+    let FILTERED_NEWS = [];
+    let currentNewsTag = "経済・株式";
+    const MAX_NEWS_PER_TAG = 20;
 
     function toggleChartZoom() {
       const box = document.getElementById("nikkei-chart");
@@ -185,7 +178,6 @@
         events: subEvents
       });
 
-      // チャート下の番号ピン凡例を描画
       const legendEl = document.getElementById("nikkei-legend");
       legendEl.innerHTML = subEvents.map((ev, idx) => {
         const bg = ev.type === "low" ? "var(--accent-rose)" : "var(--accent-cyan)";
@@ -198,10 +190,25 @@
       }).join("");
     }
 
+    function switchNewsTag(tag, btn) {
+      currentNewsTag = tag;
+      document.querySelectorAll("#news-tag-btns .btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderNews();
+    }
+
     function renderNews() {
       const grid = document.getElementById("news-grid");
-      const list = ALL_NEWS.slice(0, currentNewsLimit);
-      grid.innerHTML = list.map((item, idx) => `
+      FILTERED_NEWS = ALL_NEWS
+        .filter(item => item.tag === currentNewsTag)
+        .slice(0, MAX_NEWS_PER_TAG);
+
+      if (FILTERED_NEWS.length === 0) {
+        grid.innerHTML = `<p style="color:var(--text-secondary); font-size:0.88rem; padding:1rem;">「${currentNewsTag}」のニュースは現在同期中です。</p>`;
+        return;
+      }
+
+      grid.innerHTML = FILTERED_NEWS.map((item, idx) => `
         <article class="news-item" onclick="openNewsModal(${idx})">
           <div class="news-meta">
             <span class="badge badge-cyan">${item.tag}</span>
@@ -213,15 +220,8 @@
       `).join("");
     }
 
-    function toggleNewsView(limit) {
-      currentNewsLimit = limit;
-      document.getElementById("btn-news-20").classList.toggle("active", limit === 20);
-      document.getElementById("btn-news-50").classList.toggle("active", limit === 50);
-      renderNews();
-    }
-
     function openNewsModal(idx) {
-      const item = ALL_NEWS[idx];
+      const item = FILTERED_NEWS[idx];
       if (!item) return;
       document.getElementById("modal-tag").textContent = item.tag;
       document.getElementById("modal-meta").textContent = `${item.time} ｜ 配信元：${item.source}`;
