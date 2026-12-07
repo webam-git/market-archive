@@ -65,12 +65,12 @@
     }
     .message-stream {
       overflow-y: auto;
-      min-height: 180px;
-      max-height: 290px;
+      min-height: 150px;
+      max-height: 320px;
       display: flex;
       flex-direction: column;
-      gap: 0.35rem;
-      padding: 0.45rem 0.2rem;
+      gap: 0.45rem;
+      padding: 0.5rem 0.2rem;
     }
     .msg-row {
       display: flex;
@@ -80,6 +80,7 @@
     .msg-row.mine {
       align-items: flex-end;
     }
+    /* ★重要：吹き出し本体には white-space: pre-wrap を付けない（HTMLの改行余白を消すため） */
     .msg-bubble {
       display: inline-block;
       width: fit-content;
@@ -87,9 +88,8 @@
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: 9px;
-      padding: 0.32rem 0.62rem;
-      line-height: 1.38;
-      white-space: pre-wrap;
+      padding: 0.36rem 0.65rem;
+      line-height: 1.4;
       word-break: break-word;
     }
     .msg-row.mine .msg-bubble {
@@ -100,20 +100,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 0.5rem;
-      font-size: 0.68rem;
+      gap: 0.55rem;
+      font-size: 0.7rem;
       color: var(--text-muted);
-      margin-bottom: 0.1rem;
+      margin-bottom: 0.15rem;
     }
+    /* 本文のみ改行を保持し、前後の余分な空白はトリムして表示 */
     .msg-text {
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       color: var(--text-primary);
+      white-space: pre-wrap;
+      margin: 0;
     }
     .msg-del-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       cursor: pointer;
       padding: 0 0.15rem;
       line-height: 1;
@@ -126,8 +129,8 @@
     .chat-input-bar {
       display: flex;
       gap: 0.45rem;
-      margin-top: 0.55rem;
-      padding-top: 0.55rem;
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
       border-top: 1px solid var(--border-color);
     }
     .chat-input {
@@ -142,7 +145,7 @@
     @media (max-width: 768px) {
       .chat-layout { grid-template-columns: 1fr; }
       .msg-bubble { max-width: 92%; }
-      .message-stream { max-height: 260px; }
+      .message-stream { max-height: 280px; }
     }
   </style>
 </head>
@@ -194,7 +197,7 @@
 
   <script src="assets/common.js"></script>
   <script>
-    const CHAT_CACHE_KEY = "ma_chat_threads_v4";
+    const CHAT_CACHE_KEY = "ma_chat_threads_v5";
     const NICKNAME_KEY = "ma_chat_nickname";
     const ADMIN_PASSWORD = "aky1234$";
 
@@ -228,7 +231,8 @@
     let threads = JSON.parse(localStorage.getItem(CHAT_CACHE_KEY) || "null") || DEFAULT_THREADS;
     let activeThreadId = threads[0].id;
     let isBusy = false;
-    let lastMutationAt = 0; // 送信・削除直後の古い同期データ上書きを防止するタイムスタンプ
+    let lastMutationAt = 0;
+    const deletedMsgFingerprints = new Set(); // 削除済みメッセージの一時復活防止用
 
     function saveThreadsLocal() {
       localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify(threads));
@@ -261,18 +265,7 @@
 
       listEl.innerHTML = threads.map(t => {
         const isUnread = !readIds.includes(t.id);
-        return `
-          <div class="thread-item ${t.id === activeThreadId ? 'active' : ''}" onclick="openThread('${t.id}')">
-            <div style="min-width:0; flex:1;">
-              <div style="display:flex; align-items:center; gap:0.35rem;">
-                <span style="font-weight:700; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.title)}</span>
-                ${isUnread ? '<span class="badge badge-emerald" style="font-size:0.62rem; padding:0.08rem 0.3rem;">未読</span>' : ''}
-              </div>
-              <div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.12rem;">投稿数: ${t.messages.length}件</div>
-            </div>
-            <button type="button" class="thread-del-btn" title="管理者権限でスレッド削除" onclick="deleteThreadAdmin(event, '${t.id}')">🗑️</button>
-          </div>
-        `;
+        return `<div class="thread-item ${t.id === activeThreadId ? 'active' : ''}" onclick="openThread('${t.id}')"><div style="min-width:0; flex:1;"><div style="display:flex; align-items:center; gap:0.35rem;"><span style="font-weight:700; font-size:0.82rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.title)}</span>${isUnread ? '<span class="badge badge-emerald" style="font-size:0.62rem; padding:0.08rem 0.3rem;">未読</span>' : ''}</div><div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.12rem;">投稿数: ${t.messages.length}件</div></div><button type="button" class="thread-del-btn" title="管理者権限でスレッド削除" onclick="deleteThreadAdmin(event, '${t.id}')">🗑️</button></div>`;
       }).join("");
     }
 
@@ -295,23 +288,11 @@
       const stream = document.getElementById("message-stream");
       const prevScrollTop = stream.scrollTop;
 
+      // 改行やインデントを一切入れずに1行でHTMLを組み立てる
       stream.innerHTML = thread.messages.map((m, idx) => {
         const isMine = myName && m.sender === myName;
-        const msgKey = m.msgId || `idx_${idx}`;
-        return `
-          <div class="msg-row ${isMine ? 'mine' : ''}">
-            <div class="msg-bubble">
-              <div class="msg-header">
-                <div style="display:flex; align-items:center; gap:0.38rem;">
-                  <strong style="color:${isMine ? 'var(--accent-emerald)' : 'var(--accent-cyan)'};">${escapeHtml(m.sender)}</strong>
-                  <span>${escapeHtml(m.time)}</span>
-                </div>
-                <button type="button" class="msg-del-btn" title="このメッセージを削除" onclick="deleteMessage('${thread.id}', '${escapeHtml(msgKey)}', ${idx})">✕</button>
-              </div>
-              <div class="msg-text">${escapeHtml(m.text)}</div>
-            </div>
-          </div>
-        `;
+        const cleanText = String(m.text || "").trim();
+        return `<div class="msg-row ${isMine ? 'mine' : ''}"><div class="msg-bubble"><div class="msg-header"><div style="display:flex; align-items:center; gap:0.4rem;"><strong style="color:${isMine ? 'var(--accent-emerald)' : 'var(--accent-cyan)'};">${escapeHtml(m.sender)}</strong><span>${escapeHtml(m.time)}</span></div><button type="button" class="msg-del-btn" title="このメッセージを削除" onclick="deleteMessage('${thread.id}', ${idx})">✕</button></div><div class="msg-text">${escapeHtml(cleanText)}</div></div></div>`;
       }).join("");
 
       if (keepScroll) {
@@ -355,10 +336,13 @@
       return `${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
     }
 
+    function makeFingerprint(threadId, m) {
+      return `${threadId}::${m.sender}::${String(m.text || "").trim()}`;
+    }
+
     async function syncChatFromGas(isManual = false) {
       if (!GAS_WEB_APP_URL || isBusy) return;
-      // 送信・削除完了から3秒以内の自動ポーリングはスキップ（古いキャッシュによる復活防止）
-      if (!isManual && Date.now() - lastMutationAt < 3000) return;
+      if (!isManual && Date.now() - lastMutationAt < 4000) return;
 
       const badge = document.getElementById("sync-status-badge");
       if (isManual) badge.textContent = "⏳ 同期中...";
@@ -368,15 +352,20 @@
         if (!res.ok) throw new Error("HTTP error");
         const data = await res.json();
 
-        // 通信中にユーザーが送信・削除操作を行っていたら結果を破棄
-        if (isBusy || (!isManual && Date.now() - lastMutationAt < 3000)) return;
+        if (isBusy || (!isManual && Date.now() - lastMutationAt < 4000)) return;
 
         if (data && Array.isArray(data.threads)) {
+          // 削除直後のブラックリストにあるメッセージは除外
+          const cleanedThreads = data.threads.map(t => ({
+            ...t,
+            messages: (t.messages || []).filter(m => !deletedMsgFingerprints.has(makeFingerprint(t.id, m)))
+          }));
+
           const prevActive = threads.find(t => t.id === activeThreadId);
           const prevCount = prevActive ? prevActive.messages.length : 0;
 
           const readIds = JSON.parse(localStorage.getItem("ma_read_threads") || "[]");
-          data.threads.forEach(serverT => {
+          cleanedThreads.forEach(serverT => {
             const localT = threads.find(lt => lt.id === serverT.id);
             if (localT && serverT.messages.length > localT.messages.length && serverT.id !== activeThreadId) {
               const idx = readIds.indexOf(serverT.id);
@@ -385,7 +374,7 @@
           });
           localStorage.setItem("ma_read_threads", JSON.stringify(readIds));
 
-          threads = data.threads.length > 0 ? data.threads : DEFAULT_THREADS;
+          threads = cleanedThreads.length > 0 ? cleanedThreads : DEFAULT_THREADS;
           saveThreadsLocal();
 
           const updatedActive = threads.find(t => t.id === activeThreadId);
@@ -432,7 +421,9 @@
       const thread = threads.find(t => t.id === activeThreadId);
       if (!thread) return;
 
-      thread.messages.push({ msgId, sender, time: timeStr, text });
+      const newMsg = { msgId, sender, time: timeStr, text };
+      deletedMsgFingerprints.delete(makeFingerprint(activeThreadId, newMsg));
+      thread.messages.push(newMsg);
       saveThreadsLocal();
       input.value = "";
       openThread(activeThreadId);
@@ -455,12 +446,11 @@
       sendBtn.textContent = "送信";
     }
 
-    async function deleteMessage(threadId, msgId, fallbackIndex) {
+    async function deleteMessage(threadId, msgIndex) {
       if (isBusy) return;
       const thread = threads.find(t => t.id === threadId);
-      if (!thread) return;
-      const targetMsg = thread.messages.find(m => m.msgId === msgId) || thread.messages[fallbackIndex];
-      if (!targetMsg) return;
+      if (!thread || !thread.messages[msgIndex]) return;
+      const targetMsg = thread.messages[msgIndex];
 
       const myName = document.getElementById("user-nickname").value.trim();
       const isMine = myName && targetMsg.sender === myName;
@@ -476,9 +466,9 @@
         if (!confirm(`「${targetMsg.text}」を削除しますか？`)) return;
       }
 
-      thread.messages = thread.messages.filter((m, idx) =>
-        targetMsg.msgId ? m.msgId !== targetMsg.msgId : idx !== fallbackIndex
-      );
+      // ブラックリストに登録して同期復活を防止
+      deletedMsgFingerprints.add(makeFingerprint(threadId, targetMsg));
+      thread.messages.splice(msgIndex, 1);
       saveThreadsLocal();
       openThread(activeThreadId, true);
 
@@ -486,6 +476,7 @@
       await postChatActionToGas({
         action: "chat_delete_msg",
         threadId: threadId,
+        rowNum: targetMsg.rowNum || 0,
         msgId: targetMsg.msgId || "",
         sender: targetMsg.sender,
         time: targetMsg.time,
