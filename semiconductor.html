@@ -47,7 +47,31 @@
       background-color: var(--accent-emerald-dim);
     }
 
-    /* 3. 理論株価レンジ（文字重なり解消＆コンパクトな横3列） */
+    /* 1行枠の現在株価ボックス */
+    .price-pill-box {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      background-color: #0d1320;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 9px;
+      padding: 0.5rem 0.9rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .price-pill-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .price-pill-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent-emerald);
+      line-height: 1.1;
+    }
+
+    /* 理論株価レンジ（吹き出しを点の下に配置して重なり完全解消） */
     .theory-box {
       background-color: var(--bg-card);
       border: 1px solid var(--border-color);
@@ -61,10 +85,10 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.4rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.4rem;
     }
     .theory-gauge-container {
-      margin: 2.1rem 0 0.85rem;
+      margin: 0.95rem 0 2.15rem;
       padding: 0 0.4rem;
     }
     .theory-track {
@@ -93,9 +117,10 @@
       box-shadow: 0 0 8px rgba(16, 185, 129, 0.9);
       z-index: 3;
     }
+    /* 点の下側に配置した現在吹き出し */
     .theory-now-bubble {
       position: absolute;
-      bottom: 16px;
+      top: 17px;
       left: 50%;
       transform: translateX(-50%);
       background-color: #0d1320;
@@ -114,7 +139,7 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.5rem;
-      margin-top: 0.55rem;
+      margin-top: 0.4rem;
     }
     .theory-step {
       background-color: #0d1320;
@@ -136,19 +161,14 @@
       margin-top: 0.12rem;
     }
 
-    /* 4. 日次期間指定の1行化＆拡大ボタン配置 */
-    .chart-controls-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
-      margin: 1.1rem 0 0.75rem;
-    }
+    /* チャート期間バー＆グラフ下の右端拡大ボタン */
     .chart-mode-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
+      margin: 1.1rem 0 0.7rem;
     }
     .date-filter-bar {
       display: flex;
@@ -167,9 +187,10 @@
       width: 118px;
       flex-shrink: 0;
     }
-    .chart-zoom-row {
+    .chart-bottom-bar {
       display: flex;
       justify-content: flex-end;
+      margin-top: 0.55rem;
     }
 
     .event-list {
@@ -225,8 +246,8 @@
 
     <!-- 2. 選択企業の詳細分析パネル -->
     <section class="panel" id="detail-panel">
-      <div class="panel-header">
-        <div>
+      <div class="panel-header" style="align-items:flex-start;">
+        <div style="flex:1; min-width:220px;">
           <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
             <span class="badge badge-muted" id="d-code">8035</span>
             <span class="badge badge-cyan" id="d-category">製造装置</span>
@@ -234,13 +255,13 @@
           </div>
           <p style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.45rem;" id="d-summary"></p>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:0.78rem; color:var(--text-muted);" id="d-price-label">現在株価（自動連動枠）</div>
-          <div style="font-size:1.65rem; font-weight:800; color:var(--accent-emerald);" id="d-price">36,800円</div>
+        <div class="price-pill-box">
+          <span class="price-pill-label" id="d-price-label">現在株価</span>
+          <span class="price-pill-val" id="d-price">36,800円</span>
         </div>
       </div>
 
-      <!-- 理論株価レンジゲージ（横バー＋現在位置マーカー＋コンパクト横3列メド） -->
+      <!-- 理論株価レンジゲージ（横バー＋点の下側に現在吹き出し＋コンパクト横3列メド） -->
       <div class="theory-box">
         <div class="theory-header">
           <span style="font-size:0.86rem; font-weight:700;">📐 理論株価レンジ目安（PER逆算基準）</span>
@@ -250,32 +271,32 @@
         <div class="theory-bar-wrap" id="d-theory-grid"></div>
       </div>
 
-      <!-- チャート期間（1行）＆その下に拡大スクロール配置 -->
-      <div class="chart-controls-stack">
-        <div class="chart-mode-row">
-          <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
-            <button class="btn active" id="mode-yearly" onclick="switchChartMode('yearly')">年単位 (長期)</button>
-            <button class="btn" id="mode-monthly" onclick="switchChartMode('monthly')">月単位 (直近)</button>
-            <button class="btn" id="mode-daily" onclick="switchChartMode('daily')">日単位 (直近)</button>
-          </div>
-          <div class="date-filter-bar">
-            <span style="font-size:0.78rem; color:var(--text-secondary); white-space:nowrap;">📅 期間:</span>
-            <input type="date" id="filter-start" class="date-input" value="2026-11-25" />
-            <span style="color:var(--text-muted); font-size:0.78rem;">〜</span>
-            <input type="date" id="filter-end" class="date-input" value="2026-12-07" />
-            <button class="btn" style="padding:0.28rem 0.6rem; font-size:0.78rem; white-space:nowrap;" onclick="applyCustomDateRange()">適用</button>
-          </div>
+      <!-- チャート期間（1行） -->
+      <div class="chart-mode-row">
+        <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+          <button class="btn active" id="mode-yearly" onclick="switchChartMode('yearly')">年単位 (長期)</button>
+          <button class="btn" id="mode-monthly" onclick="switchChartMode('monthly')">月単位 (直近)</button>
+          <button class="btn" id="mode-daily" onclick="switchChartMode('daily')">日単位 (直近)</button>
         </div>
-        <div class="chart-zoom-row">
-          <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
+        <div class="date-filter-bar">
+          <span style="font-size:0.78rem; color:var(--text-secondary); white-space:nowrap;">📅 期間:</span>
+          <input type="date" id="filter-start" class="date-input" value="2026-11-25" />
+          <span style="color:var(--text-muted); font-size:0.78rem;">〜</span>
+          <input type="date" id="filter-end" class="date-input" value="2026-12-07" />
+          <button class="btn" style="padding:0.28rem 0.6rem; font-size:0.78rem; white-space:nowrap;" onclick="applyCustomDateRange()">適用</button>
         </div>
       </div>
 
       <!-- 単独株価チャート -->
       <div class="chart-box" id="company-chart"></div>
 
+      <!-- グラフ下の右端に拡大スクロールボタンを配置 -->
+      <div class="chart-bottom-bar">
+        <button class="btn" id="btn-chart-zoom" onclick="toggleChartZoom()">🔍 拡大して横スクロール</button>
+      </div>
+
       <!-- 転換点ニュース照合リスト -->
-      <div style="margin-top:1.4rem;">
+      <div style="margin-top:1.2rem;">
         <h3 style="font-size:1rem; font-weight:700;">📌 チャート転換点（①②…）と当時のニュース要因</h3>
         <div class="event-list" id="d-events"></div>
       </div>
@@ -505,7 +526,7 @@
           }
         });
         if (latestUpdatedAt) {
-          document.getElementById("d-price-label").textContent = `現在株価（${latestUpdatedAt} 更新）`;
+          document.getElementById("d-price-label").textContent = `現在株価 (${latestUpdatedAt})`;
         }
         renderCompanySelector();
         renderCompanyDetail();
