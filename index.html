@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>株式市場・業種別アーカイブ | ポータルトップ</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header" id="global-header"></header>
+
+  <main class="main-container">
+    <!-- 1. マーケット主要指標（GAS自動連携エリア） -->
+    <section class="metrics-grid" id="market-metrics">
+      <div class="metric-card">
+        <div class="metric-label">日経平均株価（基準指数）</div>
+        <div class="metric-value" id="m-nikkei">64,820円</div>
+        <div class="metric-diff up" id="m-nikkei-diff">+480円 (+0.75%)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">米国 S&P500</div>
+        <div class="metric-value" id="m-sp500">6,940 pt</div>
+        <div class="metric-diff up" id="m-sp500-diff">+32.4 pt (+0.47%)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">ドル円為替（USD/JPY）</div>
+        <div class="metric-value" id="m-usdjpy">149.85円</div>
+        <div class="metric-diff down" id="m-usdjpy-diff">-0.42円 (円高方向)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">日銀 政策金利目安</div>
+        <div class="metric-value" id="m-boj">0.75%</div>
+        <div class="metric-diff" style="color: var(--text-secondary);" id="m-updated">自動連携待機中（デモ値）</div>
+      </div>
+    </section>
+
+    <!-- 2. 日経平均 超長期推移チャート -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">📈 日経平均株価の長期推移（1995年〜2026年）</h2>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn active" onclick="switchNikkeiRange('all', this)">全期間 (1995〜)</button>
+          <button class="btn" onclick="switchNikkeiRange('2010', this)">2010年〜現代</button>
+          <button class="btn" onclick="switchNikkeiRange('2020', this)">2020年〜AI相場</button>
+        </div>
+      </div>
+      <div class="chart-box" id="nikkei-chart"></div>
+    </section>
+
+    <!-- 3. 主要マーケットニュース（30分おき自動更新・モーダル詳細対応） -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">📰 主要マーケットニュース <span class="badge badge-cyan">30分おき自動更新</span></h2>
+          <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.2rem;">記事をクリックすると全文と関連セクターの詳細モーダルが開きます</p>
+        </div>
+        <div style="display:flex; gap:0.4rem;">
+          <button class="btn active" id="btn-news-20" onclick="toggleNewsView(20)">最新20件</button>
+          <button class="btn" id="btn-news-50" onclick="toggleNewsView(50)">履歴50件まで表示</button>
+        </div>
+      </div>
+      <div class="news-list" id="news-grid"></div>
+    </section>
+
+    <!-- 4. 業種別アーカイブ一覧 -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">🗂️ 業種別アーカイブ（各セクターの企業推移・理論株価・AI分析）</h2>
+        <span class="badge badge-muted">順次拡大中</span>
+      </div>
+      <div class="sector-grid">
+        <a href="semiconductor.html" class="sector-card available">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+              <span class="badge badge-emerald">公開中 / Vol.01</span>
+              <span style="font-size:0.8rem; color:var(--text-muted);">収録：16社</span>
+            </div>
+            <h3 style="font-size:1.05rem; margin-bottom:0.4rem;">🔬 半導体・電子部品</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">製造装置・素材・後工程・電子部品の長期推移、理論株価レンジ、月次AI企業コメント。</p>
+          </div>
+          <div style="margin-top:0.9rem; font-size:0.82rem; font-weight:700; color:var(--accent-emerald);">詳細ページを開く →</div>
+        </a>
+
+        <div class="sector-card locked">
+          <div>
+            <div style="margin-bottom:0.5rem;"><span class="badge badge-muted">準備中 / Vol.02</span></div>
+            <h3 style="font-size:1.05rem; margin-bottom:0.4rem;">🌐 総合商社・卸売</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">資源価格・バフェット効果・株主還元強化による再評価の歴史。</p>
+          </div>
+        </div>
+
+        <div class="sector-card locked">
+          <div>
+            <div style="margin-bottom:0.5rem;"><span class="badge badge-muted">準備中 / Vol.03</span></div>
+            <h3 style="font-size:1.05rem; margin-bottom:0.4rem;">🏦 銀行・メガバンク・金融</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">マイナス金利解除と利上げサイクルによる利ざや改善トレンド。</p>
+          </div>
+        </div>
+
+        <div class="sector-card locked">
+          <div>
+            <div style="margin-bottom:0.5rem;"><span class="badge badge-muted">準備中 / Vol.04</span></div>
+            <h3 style="font-size:1.05rem; margin-bottom:0.4rem;">🚗 自動車・輸送用機器</h3>
+            <p style="font-size:0.84rem; color:var(--text-secondary);">為替連動性・EVシフト・ハイブリッド再評価と関税リスク。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ニュース詳細モーダル -->
+  <div class="modal-backdrop" id="news-modal" onclick="closeNewsModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <span class="badge badge-cyan" id="modal-tag">マーケット</span>
+        <button class="btn" onclick="closeNewsModal()">✕ 閉じる</button>
+      </div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.4rem;" id="modal-meta"></div>
+      <h3 style="font-size:1.2rem; margin-bottom:0.9rem; line-height:1.45;" id="modal-title"></h3>
+      <p style="font-size:0.95rem; color:var(--text-secondary); line-height:1.75; margin-bottom:1.2rem;" id="modal-body"></p>
+      <div style="text-align:right;">
+        <a href="#" target="_blank" rel="noopener" id="modal-link" class="btn active">元記事ソースを確認 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer" id="global-footer"></footer>
+
+  <script src="assets/common.js"></script>
+  <script>
+    // 日経平均デモデータ（GAS連携時は最新値が上書きされます）
+    const NIKKEI_HISTORY = {
+      labels: ["1995","1998","2000","2003","2007","2008","2011","2013","2015","2018","2020.3","2021","2023","2024.7","2025.4","2026.5","2026.12"],
+      values: [19868, 13842, 20337, 7862, 18261, 8859, 8455, 16291, 19033, 24270, 16552, 28791, 33464, 42224, 34800, 68500, 64820],
+      events: [
+        { index: 2, type: "high", label: "ITバブル" },
+        { index: 5, type: "low", label: "リーマンショック" },
+        { index: 10, type: "low", label: "コロナショック" },
+        { index: 13, type: "high", label: "4万円突破" },
+        { index: 14, type: "low", label: "関税ショック" },
+        { index: 15, type: "high", label: "AIインフラ相場" }
+      ]
+    };
+
+    // デモニュースデータ（GAS未接続時のサンプル。実運用ではGASから最大50件取得）
+    let ALL_NEWS = [
+      {
+        time: "2026-12-07 12:00",
+        source: "経済ニュース速報",
+        tag: "半導体・AI",
+        title: "次世代AIデータセンター向けHBM投資が2027年も拡大見通し、国内製造装置株に買い",
+        summary: "大手クラウド事業者の設備投資計画の上方修正を受け、後工程・検査装置メーカーを中心に資金が流入。",
+        body: "米大手ハイパースケーラー各社が2027年度のAIインフラ向け設備投資額を従来計画から15%引き上げる方針を示したことで、広帯域メモリ（HBM）の積層工程や精密検査装置を手掛ける日本企業への受注拡大期待が高まっています。前工程の微細化投資に加え、パッケージング技術の重要性が増しています。",
+        url: "#"
+      },
+      {
+        time: "2026-12-07 11:30",
+        source: "金融・為替レポート",
+        tag: "金融政策・為替",
+        title: "日銀の次回会合を控え長期金利が小幅上昇、銀行株は底堅く推移",
+        summary: "賃上げ動向と物価見通しを巡り追加利上げへの思惑が交錯。ドル円は149円台後半で方向感を探る展開。",
+        body: "国内のサービス価格上昇と来春闘に向けた賃上げ報道を受け、債券市場では利上げ織り込みがやや進行しました。金利上昇メリットを受けやすいメガバンクや地銀株には押し目買いが入る一方、グロース市場の一部には利益確定売りが見られます。",
+        url: "#"
+      },
+      {
+        time: "2026-12-07 10:30",
+        source: "グローバル市況",
+        tag: "米国市場",
+        title: "米雇用統計は市場予想並みで着地、ハイテク株は自律反発の動き",
+        summary: "過度なインフレ再燃懸念が和らぎ、SOX指数（フィラデルフィア半導体株指数）が3営業日ぶりに反発。",
+        body: "週末に発表された米雇用関連指標が過熱感のない安定した内容となったことで、米長期金利の急騰が一服しました。これを受けて米国市場では半導体・ソフトウェア関連株が買い戻され、東京市場でも朝方から主力株の支えとなっています。",
+        url: "#"
+      }
+    ];
+
+    let currentNewsLimit = 20;
+
+    function switchNikkeiRange(range, btn) {
+      document.querySelectorAll(".panel-header .btn").forEach(b => {
+        if (b.parentElement === btn.parentElement) b.classList.remove("active");
+      });
+      btn.classList.add("active");
+
+      let startIdx = 0;
+      if (range === "2010") startIdx = 6;
+      if (range === "2020") startIdx = 10;
+
+      const subLabels = NIKKEI_HISTORY.labels.slice(startIdx);
+      const subValues = NIKKEI_HISTORY.values.slice(startIdx);
+      const subEvents = NIKKEI_HISTORY.events
+        .filter(e => e.index >= startIdx)
+        .map(e => ({ ...e, index: e.index - startIdx }));
+
+      MarketCommon.drawLineChart("nikkei-chart", subLabels, subValues, {
+        unit: "円",
+        color: "#10b981",
+        events: subEvents
+      });
+    }
+
+    function renderNews() {
+      const grid = document.getElementById("news-grid");
+      const list = ALL_NEWS.slice(0, currentNewsLimit);
+      grid.innerHTML = list.map((item, idx) => `
+        <article class="news-item" onclick="openNewsModal(${idx})">
+          <div class="news-meta">
+            <span class="badge badge-cyan">${item.tag}</span>
+            <span>${item.time}</span>
+          </div>
+          <h3 class="news-headline">${item.title}</h3>
+          <p class="news-snippet">${item.summary}</p>
+        </article>
+      `).join("");
+    }
+
+    function toggleNewsView(limit) {
+      currentNewsLimit = limit;
+      document.getElementById("btn-news-20").classList.toggle("active", limit === 20);
+      document.getElementById("btn-news-50").classList.toggle("active", limit === 50);
+      renderNews();
+    }
+
+    function openNewsModal(idx) {
+      const item = ALL_NEWS[idx];
+      if (!item) return;
+      document.getElementById("modal-tag").textContent = item.tag;
+      document.getElementById("modal-meta").textContent = `${item.time} ｜ 配信元：${item.source}`;
+      document.getElementById("modal-title").textContent = item.title;
+      document.getElementById("modal-body").textContent = item.body || item.summary;
+      document.getElementById("modal-link").href = item.url || "#";
+      document.getElementById("news-modal").classList.add("open");
+    }
+
+    function closeNewsModal() {
+      document.getElementById("news-modal").classList.remove("open");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeNewsModal();
+    });
+
+    // 初期化＆GASデータ反映
+    document.addEventListener("DOMContentLoaded", async () => {
+      MarketCommon.renderHeader("index");
+      MarketCommon.renderFooter();
+      switchNikkeiRange("all", document.querySelector(".panel-header .btn.active"));
+      renderNews();
+
+      // GAS連携が有効な場合は最新指標とニュースを上書き
+      const gasTop = await MarketCommon.fetchGasData("top");
+      if (gasTop) {
+        if (gasTop.metrics) {
+          document.getElementById("m-nikkei").textContent = gasTop.metrics.nikkei;
+          document.getElementById("m-nikkei-diff").textContent = gasTop.metrics.nikkeiDiff;
+          document.getElementById("m-sp500").textContent = gasTop.metrics.sp500;
+          document.getElementById("m-sp500-diff").textContent = gasTop.metrics.sp500Diff;
+          document.getElementById("m-usdjpy").textContent = gasTop.metrics.usdjpy;
+          document.getElementById("m-usdjpy-diff").textContent = gasTop.metrics.usdjpyDiff;
+          document.getElementById("m-updated").textContent = `最終更新: ${gasTop.updatedAt}`;
+        }
+        if (gasTop.news && gasTop.news.length > 0) {
+          ALL_NEWS = gasTop.news;
+          renderNews();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
