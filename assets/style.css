@@ -488,3 +488,58 @@ a {
     padding: 0.48rem 0.5rem;
   }
 }
+
+/* ==========================================================================
+   トップページ改善：チャート拡大横スクロール・凡例・ニュース枠スクロール
+   ========================================================================== */
+.chart-box.expanded svg {
+  min-width: 920px;
+}
+
+.chart-events-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.legend-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.legend-num {
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0a0e17;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ニュース欄：約5件分の高さに収めて枠内スクロール化 */
+.news-scroll-box {
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
+.news-scroll-box::-webkit-scrollbar {
+  width: 6px;
+}
+
+.news-scroll-box::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 4px;
+}
